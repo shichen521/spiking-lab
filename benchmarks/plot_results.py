@@ -86,6 +86,20 @@ def main():
     fig.savefig(OUT / "lif_analytic.png", dpi=130)
     plt.close(fig)
 
+    adex = json.loads((RESULTS / "adex_adaptation.json").read_text(encoding="utf-8"))
+    xrows = adex["rows"]
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.plot([r["I_pA"] for r in xrows], [r["rate_hz_no_adapt"] for r in xrows], "o-", label="b=0")
+    ax.plot([r["I_pA"] for r in xrows], [r["rate_hz_adapt"] for r in xrows], "s--", label="b=80.5 pA")
+    ax.set_xlabel("I (pA)")
+    ax.set_ylabel("firing rate (Hz)")
+    ax.set_title("AdEx adaptation: rate vs input current (1000 ms)")
+    ax.legend()
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(OUT / "adex_adaptation.png", dpi=130)
+    plt.close(fig)
+
     print("figures written to", OUT)
 
 

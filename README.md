@@ -24,6 +24,7 @@
 - 基准图：`python benchmarks\plot_results.py` → `docs/images/{fi_curves,stdp_learning,toy_task,dt_convergence,lif_analytic}.png`
 - 跨模拟器校验（LIF + Izhikevich + HH）：`python benchmarks\compare_brian2_lif.py` → `benchmarks/results/brian2_lif_crosscheck.json`（需 `pip install brian2`；无 brian2 时对应 pytest 自动跳过）
 - 时间步收敛（HH RK4）：`python benchmarks\dt_convergence.py` → `benchmarks/results/dt_convergence.json`
+- AdEx 适应：`python benchmarks\adex_adaptation.py` → `benchmarks/results/adex_adaptation.{md,json}`（I=0–900 pA，b=0 vs b=80.5 pA）
 - LIF 解析 f-I 对照：`python benchmarks\lif_analytic.py` → `benchmarks/results/lif_analytic.json`（解析周期 `T = t_ref + tau_m ln((v_inf-v_reset)/(v_inf-v_th))`，仿真 ISI 相对误差 <1%）
 
 - 数值稳定性 notebook：`notebooks/06-numerical-stability.ipynb`（LIF 解析 f-I + HH RK4 dt 收敛）
@@ -36,6 +37,7 @@
 ![SNN toy task](docs/images/toy_task.png)
 ![HH dt convergence](docs/images/dt_convergence.png)
 ![LIF analytic f-I](docs/images/lif_analytic.png)
+![AdEx adaptation](docs/images/adex_adaptation.png)
 
 ## 目标（12 个月）
 
