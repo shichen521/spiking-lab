@@ -59,6 +59,33 @@ def main():
     fig.savefig(OUT / "toy_task.png", dpi=130)
     plt.close(fig)
 
+
+    conv = json.loads((RESULTS / "dt_convergence.json").read_text(encoding="utf-8"))
+    rows = conv["rows"]
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.loglog([r["dt_ms"] for r in rows], [r["abs_error_mV"] for r in rows], "o-")
+    ax.set_xlabel("dt (ms)")
+    ax.set_ylabel("|V(20 ms) - V_ref| (mV)")
+    ax.set_title("HH RK4 temporal convergence")
+    ax.grid(alpha=0.3, which="both")
+    fig.tight_layout()
+    fig.savefig(OUT / "dt_convergence.png", dpi=130)
+    plt.close(fig)
+
+    ana = json.loads((RESULTS / "lif_analytic.json").read_text(encoding="utf-8"))
+    arows = ana["rows"]
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.plot([r["I"] for r in arows], [r["rate_hz"] for r in arows], "o-", label="simulated")
+    ax.plot([r["I"] for r in arows], [r["analytic_rate_hz"] for r in arows], "x--", label="analytic")
+    ax.set_xlabel("I (nA)")
+    ax.set_ylabel("rate (Hz)")
+    ax.set_title("LIF f-I: simulation vs closed form")
+    ax.legend()
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(OUT / "lif_analytic.png", dpi=130)
+    plt.close(fig)
+
     print("figures written to", OUT)
 
 
