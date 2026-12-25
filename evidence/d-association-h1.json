@@ -13,11 +13,16 @@
     "expected": "LIF/Izhikevich/HH 发放率随 I 单调上升（I=0→最大 I 由 0 Hz 起）；HH vmax≈40 mV；pre-before-post STDP Δw>0；线索 A 配对后 w_A>0.5 且线索 B 不发放",
     "actual": "fi_curve.json: LIF 0→46 Hz (I=0→2), Izhikevich 0→44 Hz (I=0→20), HH 0→80 Hz (I=0→20); HH vmax=40.2 mV; toy_stdp Δw=[+0.30327, -0.00962] over 50 trials; toy_task w=[0.96728, 0.5], cue_a_spikes=[10.0] ms, cue_b_spikes=[]",
     "output_path": "projects/spiking-lab/benchmarks/results/",
-    "commit": "43297be",
+    "commit": "4df2d9f",
     "link": "",
     "gate": "gate1",
     "d_link": "WBE 局部节点保真度与可复现性基线；同一套指标可在后续网络级仿真复用",
-    "verified_by": "self"
+    "verified_by": "self",
+    "tag": "v0.1.0",
+    "wheel_sha256": "7C5CE5635A3D5DB7C8FFDD3A6824C534D53B1EDC4A74F6F58BE309F31FC2629F",
+    "wheel_bytes": 8139,
+    "sdist_sha256": "577A20B069C4D6941E09FC3CB7E898BA22BC4E4656BECE71744F041A92DC2362",
+    "sdist_bytes": 41415
   },
   "status": "local-pass-pending-external-link",
   "note": "缺公开链接前不计入 D gate1 正式证据；仓库 push/公开与录屏需用户授权（本机 GitHub 凭据 2026-12-25 失效）。",
