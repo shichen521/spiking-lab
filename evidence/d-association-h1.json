@@ -33,6 +33,11 @@
     "izhikevich_spike_times_match": true,
     "izhikevich_spike_count": 10,
     "dt_ms": 0.1,
-    "status": "local-pass"
+    "status": "local-pass",
+    "hodgkin_huxley_dt_ms": 0.01,
+    "hodgkin_huxley_max_abs_v_diff": 8.522071937022702e-13,
+    "hodgkin_huxley_spike_times_match": true,
+    "hodgkin_huxley_spike_count": 7,
+    "integrators": "LIF/Izhikevich Euler, HH RK4"
   }
 }

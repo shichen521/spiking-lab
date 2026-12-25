@@ -10,6 +10,6 @@ First public-ready release.
 - Benchmarks: f-I curves (LIF / Izhikevich / HH), 50-trial STDP associative learning,
   60-trial SNN cue-learning task (cue A fires, cue B silent).
 - Tests: 26 pytest tests, including execution of all notebook code cells and golden-value assertions for benchmark JSON; `verify.ps1`. Adds an optional cross-simulator check against Brian2 (LIF/SpikeMonitor; skipped when Brian2 is not installed).
-- Cross-validation: `benchmarks/compare_brian2_lif.py` matches Brian2 2.11.0's Euler trajectories: LIF (max |Δv|=1.35e-13 mV, 7/7 spike timestamps) and Izhikevich (max |Δv|=4.92e-12, max |Δu|=1.07e-14, 10/10 spike timestamps) with `dt=0.1 ms`.
+- Cross-validation: `benchmarks/compare_brian2_lif.py` matches Brian2 2.11.0: LIF Euler (max |Δv|=1.35e-13 mV, 7/7 spike timestamps, dt=0.1 ms), Izhikevich Euler (max |Δv|=4.92e-12, max |Δu|=1.07e-14, 10/10, dt=0.1 ms), HH RK4 (max |Δv|=8.52e-13 mV, 7/7, dt=0.01 ms).
 - Docs: first article (spiking models) and a 10-minute HH/Izhikevich talk script.
 - CI: GitHub Actions workflow for pytest + verify.ps1.

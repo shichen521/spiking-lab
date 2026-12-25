@@ -39,5 +39,23 @@
       342.70000000000005,
       387.8
     ]
+  },
+  "hodgkin_huxley": {
+    "n_samples": 10000,
+    "dt_ms": 0.01,
+    "I_ext": 10.0,
+    "max_abs_v_diff": 8.522071937022702e-13,
+    "spike_count": 7,
+    "brian2_spike_count": 7,
+    "spike_times_match": true,
+    "spike_times_ms": [
+      1.8900000000000001,
+      16.8,
+      31.44,
+      46.06,
+      60.68,
+      75.3,
+      89.93
+    ]
   }
 }

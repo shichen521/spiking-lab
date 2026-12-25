@@ -1,6 +1,6 @@
 """Cross-validate our implementations against Brian2 (euler integrator).
 
-Covers LIF (with refractory period) and Izhikevich. Run from the repository
+Covers LIF (with refractory period), Izhikevich, and Hodgkin-Huxley. Run from the repository
 root with ``python benchmarks/compare_brian2_lif.py``. Requires an
 importable ``brian2`` (pip install brian2, or PYTHONPATH pointing at a brian2
 source tree). Writes benchmarks/results/brian2_lif_crosscheck.json and exits
@@ -15,13 +15,16 @@ from pathlib import Path
 
 import numpy as np
 
-from spiking_lab.models import simulate_izhikevich, simulate_lif
+from spiking_lab.models import simulate_hh, simulate_izhikevich, simulate_lif
 
 LIF_N = 2000
 IZH_N = 4000
+HH_N = 10000
 DT_MS = 0.1
+HH_DT_MS = 0.01
 LIF_I_NA = 1.5
 IZH_I = 10.0
+HH_I = 10.0
 
 
 def brian2_lif(n: int = LIF_N, dt_ms: float = DT_MS, i_na: float = LIF_I_NA):
@@ -94,6 +97,91 @@ def brian2_izhikevich(n: int = IZH_N, dt_ms: float = DT_MS, i_value: float = IZH
     )
 
 
+def brian2_hh(n: int = HH_N, dt_ms: float = HH_DT_MS, i_ext: float = HH_I):
+    from brian2 import (
+        NeuronGroup,
+        SpikeMonitor,
+        StateMonitor,
+        defaultclock,
+        implementation,
+        ms,
+        run,
+        start_scope,
+    )
+    from brian2.units.fundamentalunits import check_units
+
+    @implementation("numpy", discard_units=True)
+    @check_units(x=1, result=1)
+    def alpha_m(v):
+        x = v + 40.0
+        return 0.1 * x / (-np.expm1(-x / 10.0)) if abs(x) > 1e-9 else 1.0
+
+    @implementation("numpy", discard_units=True)
+    @check_units(x=1, result=1)
+    def beta_m(v):
+        return 4.0 * np.exp(-(v + 65.0) / 18.0)
+
+    @implementation("numpy", discard_units=True)
+    @check_units(x=1, result=1)
+    def alpha_h(v):
+        return 0.07 * np.exp(-(v + 65.0) / 20.0)
+
+    @implementation("numpy", discard_units=True)
+    @check_units(x=1, result=1)
+    def beta_h(v):
+        return 1.0 / (1.0 + np.exp(-(v + 35.0) / 10.0))
+
+    @implementation("numpy", discard_units=True)
+    @check_units(x=1, result=1)
+    def alpha_n(v):
+        x = v + 55.0
+        return 0.01 * x / (-np.expm1(-x / 10.0)) if abs(x) > 1e-9 else 0.1
+
+    @implementation("numpy", discard_units=True)
+    @check_units(x=1, result=1)
+    def beta_n(v):
+        return 0.125 * np.exp(-(v + 65.0) / 80.0)
+
+    start_scope()
+    group = NeuronGroup(
+        1,
+        """
+        dv/dt = (I - g_na*m**3*h*(v-e_na) - g_k*n**4*(v-e_k) - g_l*(v-e_l))/(c_m*ms) : 1
+        dm/dt = (alpha_m(v)*(1-m) - beta_m(v)*m)/ms : 1
+        dh/dt = (alpha_h(v)*(1-h) - beta_h(v)*h)/ms : 1
+        dn/dt = (alpha_n(v)*(1-n) - beta_n(v)*n)/ms : 1
+        """,
+        method="rk4",
+        threshold="v > 0",
+        reset="",
+        namespace={
+            "I": i_ext,
+            "c_m": 1.0,
+            "g_na": 120.0,
+            "g_k": 36.0,
+            "g_l": 0.3,
+            "e_na": 50.0,
+            "e_k": -77.0,
+            "e_l": -54.3,
+        },
+    )
+    group.v = -65.0
+    group.m = 0.0529
+    group.h = 0.5961
+    group.n = 0.3177
+    state = StateMonitor(group, "v", record=True)
+    spikes = SpikeMonitor(group)
+    defaultclock.dt = dt_ms * ms
+    run(n * dt_ms * ms)
+    # Without a reset, Brian2's threshold stays true for consecutive steps
+    # within one action potential; keep the first event of each burst.
+    raw = np.asarray(spikes.t / ms)
+    if len(raw):
+        keep = np.concatenate(([True], np.diff(raw) > 1.5 * dt_ms))
+        raw = raw[keep]
+    return np.asarray(state.v[0]), raw
+
+
 def _spikes_match(a: np.ndarray, b: np.ndarray) -> bool:
     if len(a) != len(b):
         return False
@@ -124,12 +212,21 @@ def main() -> int:
     izh_spikes = np.asarray(ours_izh["spike_times"])
     izh_spikes_match = _spikes_match(izh_spikes, izh_spikes_ref)
 
+    # Hodgkin-Huxley
+    ours_hh = simulate_hh(np.full(HH_N, HH_I), dt=HH_DT_MS)
+    v_hh_ref, hh_spikes_ref = brian2_hh()
+    hh_v_diff = float(np.max(np.abs(np.asarray(ours_hh["v"]) - v_hh_ref)))
+    hh_spikes = np.asarray(ours_hh["spike_times"])
+    hh_spikes_match = _spikes_match(hh_spikes, hh_spikes_ref)
+
     passed = (
         lif_v_diff < 1e-9
         and lif_spikes_match
         and izh_v_diff < 1e-9
         and izh_u_diff < 1e-9
         and izh_spikes_match
+        and hh_v_diff < 1e-9
+        and hh_spikes_match
     )
 
     result = {
@@ -155,6 +252,16 @@ def main() -> int:
             "spike_times_match": izh_spikes_match,
             "spike_times_ms": [float(t) for t in izh_spikes],
         },
+        "hodgkin_huxley": {
+            "n_samples": HH_N,
+            "dt_ms": HH_DT_MS,
+            "I_ext": HH_I,
+            "max_abs_v_diff": hh_v_diff,
+            "spike_count": int(ours_hh["spike_count"]),
+            "brian2_spike_count": int(len(hh_spikes_ref)),
+            "spike_times_match": hh_spikes_match,
+            "spike_times_ms": [float(t) for t in hh_spikes],
+        },
     }
     out = Path(__file__).resolve().parent / "results" / "brian2_lif_crosscheck.json"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -164,8 +271,9 @@ def main() -> int:
         f"LIF max|dv|={lif_v_diff:.3e} mV spikes={len(lif_spikes)}/{len(spikes_ref)} "
         f"match={lif_spikes_match}; "
         f"IZH max|dv|={izh_v_diff:.3e} max|du|={izh_u_diff:.3e} "
-        f"spikes={len(izh_spikes)}/{len(izh_spikes_ref)} match={izh_spikes_match} "
-        f"-> {out}"
+        f"spikes={len(izh_spikes)}/{len(izh_spikes_ref)} match={izh_spikes_match}; "
+        f"HH max|dv|={hh_v_diff:.3e} spikes={len(hh_spikes)}/{len(hh_spikes_ref)} "
+        f"match={hh_spikes_match} -> {out}"
     )
     return 0 if passed else 1
 

@@ -10,7 +10,7 @@ import pytest
 
 pytest.importorskip("brian2")
 
-from spiking_lab.models import simulate_izhikevich, simulate_lif
+from spiking_lab.models import simulate_hh, simulate_izhikevich, simulate_lif
 
 
 def _load_bench():
@@ -41,4 +41,15 @@ def test_izhikevich_matches_brian2_euler():
     assert np.max(np.abs(np.asarray(ours["v"]) - v_ref)) < 1e-9
     assert np.max(np.abs(np.asarray(ours["u"]) - u_ref)) < 1e-9
     assert len(ours["spike_times"]) == len(spikes_ref) == 10
+    assert np.max(np.abs(ours["spike_times"] - spikes_ref)) < 1e-9
+
+
+def test_hh_matches_brian2_rk4():
+    mod = _load_bench()
+    n, dt, i_ext = 10000, 0.01, 10.0
+    ours = simulate_hh(np.full(n, i_ext), dt=dt)
+    v_ref, spikes_ref = mod.brian2_hh(n=n, dt_ms=dt, i_ext=i_ext)
+
+    assert np.max(np.abs(np.asarray(ours["v"]) - v_ref)) < 1e-9
+    assert len(ours["spike_times"]) == len(spikes_ref) == 7
     assert np.max(np.abs(ours["spike_times"] - spikes_ref)) < 1e-9

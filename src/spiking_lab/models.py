@@ -186,7 +186,9 @@ def simulate_hh(
         )
         v_new = state[0]
         if prev_v < spike_threshold <= v_new:
-            spike_times.append((i + 1) * dt)
+            # Same convention as the other models (and Brian2): the spike is
+            # attributed to the start of the step that crossed the threshold.
+            spike_times.append(i * dt)
         prev_v = v_new
         v_trace[i + 1] = v_new
     return {
