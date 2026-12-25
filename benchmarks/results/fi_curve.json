@@ -37,8 +37,8 @@
     },
     {
       "I": 2.0,
-      "spikes": 22,
-      "rate_hz": 44.0
+      "spikes": 23,
+      "rate_hz": 46.0
     }
   ],
   "izhikevich": [

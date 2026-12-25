@@ -24,7 +24,7 @@
 
 - 代码：`src/spiking_lab/{models,stdp,tasks}.py`
 - notebooks：`notebooks/01-lif.ipynb` … `06-numerical-stability.ipynb`
-- 基准：`benchmarks/{fi_curve,toy_stdp_learning,toy_task,compare_brian2_lif,dt_convergence,lif_analytic_fi,plot_results}.py` + `benchmarks/results/*.json` + `docs/images/*.png`
+- 基准：`benchmarks/{fi_curve,toy_stdp_learning,toy_task,compare_brian2_lif,dt_convergence,lif_analytic,plot_results}.py` + `benchmarks/results/*.json` + `docs/images/*.png`
 - 文档：`README.md`、`CHANGELOG.md`、`CITATION.cff`、`docs/article-01-spiking-models.md`、`docs/article-02-brian2-fix-campaign.md`、`docs/model-card.md`、`docs/talk-hh-izhikevich-10min.md`、`docs/release-v0.1.md`
 - 本地 git：`main`，tag `v0.1.0`；GitHub 仓库 `https://github.com/shichen521/spiking-lab`（推送待 GitHub 凭据/网络恢复）
 

@@ -15,6 +15,9 @@ from pathlib import Path
 
 import numpy as np
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
 from spiking_lab.models import simulate_hh, simulate_izhikevich, simulate_lif
 from spiking_lab.stdp import stdp_pair_change
 

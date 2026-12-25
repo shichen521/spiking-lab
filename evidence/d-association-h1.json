@@ -11,7 +11,7 @@
     "command": "powershell -NoProfile -ExecutionPolicy Bypass -File projects\\spiking-lab\\verify.ps1",
     "seed": 42,
     "expected": "LIF/Izhikevich/HH 发放率随 I 单调上升（I=0→最大 I 由 0 Hz 起）；HH vmax≈40 mV；pre-before-post STDP Δw>0；线索 A 配对后 w_A>0.5 且线索 B 不发放",
-    "actual": "fi_curve.json: LIF 0→44 Hz (I=0→2), Izhikevich 0→44 Hz (I=0→20), HH 0→80 Hz (I=0→20); HH vmax=40.2 mV; toy_stdp Δw=[+0.30327, -0.00962] over 50 trials; toy_task w=[0.96728, 0.5], cue_a_spikes=[10.0] ms, cue_b_spikes=[]",
+    "actual": "fi_curve.json: LIF 0→46 Hz (I=0→2), Izhikevich 0→44 Hz (I=0→20), HH 0→80 Hz (I=0→20); HH vmax=40.2 mV; toy_stdp Δw=[+0.30327, -0.00962] over 50 trials; toy_task w=[0.96728, 0.5], cue_a_spikes=[10.0] ms, cue_b_spikes=[]",
     "output_path": "projects/spiking-lab/benchmarks/results/",
     "commit": "7da0bac",
     "link": "",

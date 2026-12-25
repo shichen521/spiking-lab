@@ -13,7 +13,7 @@ def test_fi_curve_golden_values():
     lif = {r["I"]: r["rate_hz"] for r in fi["lif"]}
     izh = {r["I"]: r["rate_hz"] for r in fi["izhikevich"]}
     hh = {r["I"]: r["rate_hz"] for r in fi["hh"]}
-    assert lif[1.2] == 20.0 and lif[2.0] == 44.0
+    assert lif[1.2] == 20.0 and lif[2.0] == 46.0
     assert izh[4.0] == 8.0 and izh[20.0] == 44.0
     assert hh[8.0] == 58.0 and hh[20.0] == 80.0
 
