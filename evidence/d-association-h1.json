@@ -20,5 +20,19 @@
     "verified_by": "self"
   },
   "status": "local-pass-pending-external-link",
-  "note": "缺公开链接前不计入 D gate1 正式证据；仓库 push/公开与录屏需用户授权（本机 GitHub 凭据 2026-12-25 失效）。"
+  "note": "缺公开链接前不计入 D gate1 正式证据；仓库 push/公开与录屏需用户授权（本机 GitHub 凭据 2026-12-25 失效）。",
+  "cross_validation": {
+    "brian2_version": "2.11.0",
+    "command": "python benchmarks/compare_brian2_lif.py",
+    "output_path": "benchmarks/results/brian2_lif_crosscheck.json",
+    "lif_max_abs_v_diff_mV": 1.3500311979441904e-13,
+    "lif_spike_times_match": true,
+    "lif_spike_count": 7,
+    "izhikevich_max_abs_v_diff": 4.924061158817494e-12,
+    "izhikevich_max_abs_u_diff": 1.0658141036401503e-14,
+    "izhikevich_spike_times_match": true,
+    "izhikevich_spike_count": 10,
+    "dt_ms": 0.1,
+    "status": "local-pass"
+  }
 }

@@ -84,7 +84,10 @@ def simulate_izhikevich(
     spike_times = []
     for i in range(n - 1):
         if v[i] >= 30.0:
-            spike_times.append(i * dt)
+            # Brian2 convention: the spike time is the start of the step
+            # whose update crossed the threshold, i.e. the step before the
+            # reset is applied here.
+            spike_times.append((i - 1) * dt)
             v[i] = c
             u[i] = u[i] + d
         dv = 0.04 * v[i] ** 2 + 5.0 * v[i] + 140.0 - u[i] + current[i]
@@ -92,7 +95,7 @@ def simulate_izhikevich(
         v[i + 1] = v[i] + dt * dv
         u[i + 1] = u[i] + dt * du
     if v[-1] >= 30.0:
-        spike_times.append((n - 1) * dt)
+        spike_times.append((n - 2) * dt)
     return {
         "v": v,
         "u": u,

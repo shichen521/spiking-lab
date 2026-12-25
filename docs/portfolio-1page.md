@@ -1,6 +1,6 @@
 # spiking-lab — 1 页作品集（v0.1.0）
 
-**一句话**：一个可复现、可教学、带测试的脉冲神经网络建模套件：LIF / Izhikevich / Hodgkin–Huxley + STDP，5 个中文 notebook，26 个 pytest 测试（含 notebook 代码单元执行与基准 golden 断言），固定随机种子；LIF 轨迹与 Brian2 2.11.0 最大差 1.35e-13 mV。
+**一句话**：一个可复现、可教学、带测试的脉冲神经网络建模套件：LIF / Izhikevich / Hodgkin–Huxley + STDP，5 个中文 notebook，26 个 pytest 测试（含 notebook 代码单元执行与基准 golden 断言），固定随机种子；LIF 与 Izhikevich 轨迹均与 Brian2 2.11.0 Euler 吻合（最大差 1.35e-13 / 4.92e-12）。
 
 ## 解决什么问题
 
@@ -10,7 +10,7 @@
 
 | 项 | 结果 |
 |---|---|
-| 测试 | `python -m pytest tests -q` → 26 passed（含 5 个 notebook 代码单元执行与基准 golden 断言；有 brian2 时 +1 跨校验） |
+| 测试 | `python -m pytest tests -q` → 26 passed（含 5 个 notebook 代码单元执行与基准 golden 断言；有 brian2 时 +2 跨校验） |
 | 一键验收 | `verify.ps1` → `SPIKING_LAB_VERIFY: PASS` |
 | LIF | 200 ms，I=1.5 nA，20–180 ms → 5 spikes |
 | Izhikevich | 400 ms，I=10，20–380 ms → 9 spikes |
