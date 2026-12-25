@@ -25,6 +25,8 @@
 - 时间步收敛（HH RK4）：`python benchmarks\dt_convergence.py` → `benchmarks/results/dt_convergence.json`
 - LIF 解析 f-I 对照：`python benchmarks\lif_analytic.py` → `benchmarks/results/lif_analytic.json`（解析周期 `T = t_ref + tau_m ln((v_inf-v_reset)/(v_inf-v_th))`，仿真 ISI 相对误差 <1%）
 
+- 数值稳定性 notebook：`notebooks/06-numerical-stability.ipynb`（LIF 解析 f-I + HH RK4 dt 收敛）
+
 ![f-I curves](docs/images/fi_curves.png)
 ![STDP learning](docs/images/stdp_learning.png)
 ![SNN toy task](docs/images/toy_task.png)
@@ -48,7 +50,7 @@ spiking-lab/
 ├─ tests/                     # pytest 测试（26 个 + 3 个可选 Brian2 跨校验）
 ├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
 ├─ docs/                      # 文章、讲稿
-└─ notebooks/                 # 中文 notebook 01–05
+└─ notebooks/                 # 中文 notebook 01–06
 ```
 
 ## 复现

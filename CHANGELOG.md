@@ -17,3 +17,5 @@ First public-ready release.
 - Cross-validation: `benchmarks/compare_brian2_lif.py` matches Brian2 2.11.0: LIF Euler (max |Δv|=1.35e-13 mV, 7/7 spike timestamps, dt=0.1 ms), Izhikevich Euler (max |Δv|=4.92e-12, max |Δu|=1.07e-14, 10/10, dt=0.1 ms), HH RK4 (max |Δv|=8.52e-13 mV, 7/7, dt=0.01 ms).
 - Docs: first article (spiking models) and a 10-minute HH/Izhikevich talk script.
 - CI: GitHub Actions workflow for pytest + verify.ps1.
+
+- Added notebook `06-numerical-stability` (LIF analytic f-I + HH RK4 dt-convergence).
