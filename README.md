@@ -89,3 +89,5 @@ python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 - 固定种子；每个结果附复现命令 + PASS 输出 + 链接（无外链不算进 D 台账）。
 - 只允许 1 个旗舰，直到 gate2 达成。
 - 安全取证/渗透受授权约束；不代审批。
+
+- 模型卡：`docs/model-card.md`

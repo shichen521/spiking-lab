@@ -1,0 +1,28 @@
+# Model Card — spiking-lab v0.1.0
+
+## 1. 模型范围
+- **LIF**（Euler，dt=0.1 ms，tau_m=20 ms，v_rest=-65 mV，v_reset=-70 mV，v_th=-55 mV，R_m=10 MOhm，t_ref=2 ms）。
+- **Izhikevich**（Euler，dt=0.1 ms，a=0.02, b=0.2, c=-65, d=8）。
+- **Hodgkin–Huxley**（RK4，dt=0.01 ms，classic 参数 gNa=120, gK=36, gL=0.3, ENa=50, EK=-77, EL=-54.3 mV）。
+- 学习规则：成对 STDP（A+=0.01, A-=0.0105, tau+=tau-=20 ms）与向量化多突触版本。
+- 玩具任务：单神经元关联任务（cue A 后奖励），验证 STDP 可塑权重。
+
+## 2. 可复现性与验证
+- 固定随机种子；notebook 代码单元格由 pytest 执行（6 个 notebook）；测试 33 passed。
+- 与 Brian2 2.11.0 交叉验证：
+  - LIF 轨迹 max |Δv| = 1.35e-13 mV，脉冲数一致（7/7）；
+  - Izhikevich max |Δv| = 4.92e-12 mV、max |Δu| = 1.07e-14，脉冲数一致（10/10）；
+  - HH max |Δv| = 8.52e-13 mV，脉冲数一致（7/7，Brian2 无复位仅取上升沿）。
+- 解析与收敛：
+  - LIF f-I 相对误差 <1%（`benchmarks/results/lif_analytic.json`）；
+  - HH RK4 dt 减半误差 2.27e-5 → 8.00e-9 mV，观测阶 3.68/3.86/3.94（`benchmarks/results/dt_convergence.json`）。
+
+## 3. 已知限制
+- 未实现全量 SNN 训练框架（无 surrogate gradient / GPU）；
+- HH 模型在 I=10 nA 下 dt=0.1 ms 数值溢出，默认 dt=0.01 ms；
+- STDP 仅做单神经元/玩具任务，未做多神经元网络基准；
+- 尚未公开推送（GitHub 凭据阻塞），外部证据为 0。
+
+## 4. 使用与引用
+- 安装：`pip install -e .`；验证：`powershell -File verify.ps1`；
+- 文档：`README.md`、`docs/article-01-spiking-models.md`、`docs/talk-hh-izhikevich-10min.md`、`docs/talk-hh-izhikevich-10min.md`。
