@@ -44,8 +44,9 @@ def simulate_lif_network(
         Connection probability for every source-target pair (independent of
         source type and of self-connections).
     weight_exc, weight_inh:
-        Synaptic current jump (nA) added to a postsynaptic neuron when an
-        excitatory / inhibitory presynaptic neuron spikes.
+        Magnitude (nA) of the synaptic current jump delivered to a postsynaptic
+        neuron when an excitatory / inhibitory presynaptic neuron spikes.
+        Excitatory inputs add current, inhibitory inputs subtract it.
     i_bg:
         Constant background current (nA) injected into every neuron.
     duration, dt:
@@ -74,7 +75,7 @@ def simulate_lif_network(
         connect[:n_exc, :], weight_exc, 0.0
     )
     weights[n_exc:, :] = np.where(
-        connect[n_exc:, :], weight_inh, 0.0
+        connect[n_exc:, :], -weight_inh, 0.0
     )
 
     n_steps = int(round(duration / dt))

@@ -32,6 +32,8 @@ def test_network_output_shapes_and_rates():
     assert res["rates"].shape == (n_total,)
     assert np.allclose(res["rates"], res["counts"] / (NETWORK_KW["duration"] / 1000.0))
     assert res["weights"].shape == (n_total, n_total)
+    assert np.all(res["weights"][NETWORK_KW["n_exc"]:, :] <= 0.0)
+    assert np.any(res["weights"][NETWORK_KW["n_exc"]:, :] < 0.0)
     assert np.all(res["rates"] >= 0.0)
 
 

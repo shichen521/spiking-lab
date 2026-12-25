@@ -71,8 +71,8 @@ python -m build                      # 需要 setuptools + build
 python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 ```
 
-- wheel：`dist/spiking_lab-0.1.0-py3-none-any.whl`（8,139 B，sha256 `7C5CE5635A3D5DB7C8FFDD3A6824C534D53B1EDC4A74F6F58BE309F31FC2629F`）
-- sdist：`dist/spiking_lab-0.1.0.tar.gz`（41,415 B，sha256 `577A20B069C4D6941E09FC3CB7E898BA22BC4E4656BECE71744F041A92DC2362`；MANIFEST.in 已包含 notebooks/、benchmarks/、tests/、CHANGELOG、CITATION）
+- wheel：`dist/spiking_lab-0.1.0-py3-none-any.whl`（8,184 B，sha256 `58F6E033497DA7F475E4B0C784F42CE681650DA57F36CC7E1E66F0589042D6AA`）
+- sdist：`dist/spiking_lab-0.1.0.tar.gz`（41,674 B，sha256 `154F3A0B5EF692F2AB851EF01EBC2C9EA5390E437A9893A15AD7E9BFFB22D2C5`；MANIFEST.in 已包含 notebooks/、benchmarks/、tests/、CHANGELOG、CITATION）
 - 发布说明：`docs/release-v0.1.md`；变更记录：`CHANGELOG.md`；引用：`CITATION.cff`
 
 ## 路线（W1–W12）
