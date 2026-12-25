@@ -5,7 +5,9 @@
 - Added `spiking_lab.network.simulate_lif_network` (80 excitatory + 20 inhibitory LIF network, seedable connectivity, current-based exponential synapses) with 4 tests (`tests/test_network.py`).
 - Added notebook `07-balanced-network.ipynb` (spike raster, rate distribution, seed reproducibility).
 - Fixed: inhibitory connections in `simulate_lif_network` now subtract current (`weight_inh` is a magnitude); previously the positive weight was added.
-- Tests: now 39 pytest tests (including 7 notebook executions and 4 optional Brian2 cross-validation tests).
+- Added `spiking_lab.analysis` (spike counts, firing rates, ISI CV, windowed Fano factor, population rate histogram) with 4 tests (`tests/test_analysis.py`).
+- Added notebook `08-network-statistics.ipynb` (population rate histogram, Fano factor and ISI CV of the 80+20 LIF network).
+- Tests: now 44 pytest tests (including 8 notebook executions and 4 optional Brian2 cross-validation tests).
 
 ## 0.1.0 — 2026-12-25
 

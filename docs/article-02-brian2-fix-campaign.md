@@ -65,4 +65,4 @@
 ## 5. 下一步
 
 - 凭据恢复后：优先提交 17 个无 open PR 的 issue（#1102/#1087/#559/#994/#589 等）；
-- 本地继续：spiking-lab 的 7 个 notebook、39 个 pytest、解析 f-I、HH dt 收敛、4 路 Brian2 交叉验证、sdist 打包完整性已入本体与测试。
+- 本地继续：spiking-lab 的 8 个 notebook、44 个 pytest、解析 f-I、HH dt 收敛、4 路 Brian2 交叉验证、sdist 打包完整性已入本体与测试。

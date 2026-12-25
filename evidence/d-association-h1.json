@@ -19,10 +19,10 @@
   "d_link": "WBE 局部节点保真度与可复现性基线；同一套指标可在后续网络级仿真复用",
   "verified_by": "self",
   "tag": "v0.1.0",
-  "wheel_sha256": "58F6E033497DA7F475E4B0C784F42CE681650DA57F36CC7E1E66F0589042D6AA",
-  "wheel_bytes": 8184,
-  "sdist_sha256": "154F3A0B5EF692F2AB851EF01EBC2C9EA5390E437A9893A15AD7E9BFFB22D2C5",
-  "sdist_bytes": 41674
+  "wheel_sha256": "EFAA3CCF970C00DD328410176957C6D86D3A7587E17831C84F9915C26BC0996C",
+  "wheel_bytes": 9448,
+  "sdist_sha256": "6241FD248A43DBD1982B47B4797809B739C4245BC9A434E82039DBEFFE919343",
+  "sdist_bytes": 45027
  },
  "status": "local-pass-pending-external-link",
  "note": "缺公开链接前不计入 D gate1 正式证据；仓库 push/公开与录屏需用户授权（本机 GitHub 凭据 2026-12-25 失效）。",

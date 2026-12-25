@@ -2,7 +2,7 @@
 
 公开可复现的脉冲神经网络（SNN）建模实验室：**LIF / Izhikevich / HH + STDP**，固定随机种子，中文 notebook + tests + CI + 一键校验。
 
-> 状态：**W1–2 本地完成（2026-12-25）**：7 个中文 notebook + 39 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；仓库公开待 W2。
+> 状态：**W1–2 本地完成（2026-12-25）**：8 个中文 notebook + 44 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；仓库公开待 W2。
 
 ## 快速结果（固定种子/参数，可由 `verify.ps1` 复现）
 
@@ -27,6 +27,7 @@
 
 - 数值稳定性 notebook：`notebooks/06-numerical-stability.ipynb`（LIF 解析 f-I + HH RK4 dt 收敛）
 - 网络 notebook：`notebooks/07-balanced-network.ipynb`（80 兴奋 + 20 抑制 LIF 网络、栅格图、发放率分布、种子复现）
+- 网络统计 notebook：`notebooks/08-network-statistics.ipynb`（群体发放率直方图、Fano 因子、ISI CV，全部由 `spiking_lab.analysis` 计算）
 
 ![f-I curves](docs/images/fi_curves.png)
 ![STDP learning](docs/images/stdp_learning.png)
@@ -49,11 +50,11 @@ spiking-lab/
 ├─ README.md
 ├─ pyproject.toml
 ├─ verify.ps1                 # 一键校验：pytest
-├─ src/spiking_lab/           # 包源码（models / stdp / tasks / network）
-├─ tests/                     # pytest 测试（39 个，含 4 个可选 Brian2 跨校验 + 7 个 notebook 执行）
+├─ src/spiking_lab/           # 包源码（models / stdp / tasks / network / analysis）
+├─ tests/                     # pytest 测试（44 个，含 4 个可选 Brian2 跨校验 + 8 个 notebook 执行）
 ├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
 ├─ docs/                      # 文章、讲稿
-└─ notebooks/                 # 中文 notebook 01–07
+└─ notebooks/                 # 中文 notebook 01–08
 ```
 
 ## 复现
@@ -71,13 +72,13 @@ python -m build                      # 需要 setuptools + build
 python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 ```
 
-- wheel：`dist/spiking_lab-0.1.0-py3-none-any.whl`（8,184 B，sha256 `58F6E033497DA7F475E4B0C784F42CE681650DA57F36CC7E1E66F0589042D6AA`）
-- sdist：`dist/spiking_lab-0.1.0.tar.gz`（41,674 B，sha256 `154F3A0B5EF692F2AB851EF01EBC2C9EA5390E437A9893A15AD7E9BFFB22D2C5`；MANIFEST.in 已包含 notebooks/、benchmarks/、tests/、CHANGELOG、CITATION）
+- wheel：`dist/spiking_lab-0.1.0-py3-none-any.whl`（9,448 B，sha256 `EFAA3CCF970C00DD328410176957C6D86D3A7587E17831C84F9915C26BC0996C`）
+- sdist：`dist/spiking_lab-0.1.0.tar.gz`（45,027 B，sha256 `6241FD248A43DBD1982B47B4797809B739C4245BC9A434E82039DBEFFE919343`；MANIFEST.in 已包含 notebooks/、benchmarks/、tests/、CHANGELOG、CITATION）
 - 发布说明：`docs/release-v0.1.md`；变更记录：`CHANGELOG.md`；引用：`CITATION.cff`
 
 ## 路线（W1–W12）
 
-- W1–2：LIF / Izhikevich / HH 三个 notebook + 测试全 PASS + public，D 台账记 3 条（2026-12-25 扩至 7 个 notebook、39 tests）
+- W1–2：LIF / Izhikevich / HH 三个 notebook + 测试全 PASS + public，D 台账记 3 条（2026-12-26 扩至 8 个 notebook、44 tests）
 - W3–4：HH/Izhikevich 10 分钟讲清；第 1 个神经 OSS PR；第 1 篇文章
 - W5–8：基准 + SNN 玩具任务；v0.1 release；≥3 个外部反馈
 - W9–12：gate1 预检；作品集 v1；2027-01-15 前收口 L6 在途 PR

@@ -8,7 +8,7 @@
 - 玩具任务：单神经元关联任务（cue A 后奖励），验证 STDP 可塑权重。
 
 ## 2. 可复现性与验证
-- 固定随机种子；notebook 代码单元格由 pytest 执行（7 个 notebook）；测试 39 passed。
+- 固定随机种子；notebook 代码单元格由 pytest 执行（8 个 notebook）；测试 44 passed。
 - 与 Brian2 2.11.0 交叉验证：
   - LIF 轨迹 max |Δv| = 1.35e-13 mV，脉冲数一致（7/7）；
   - Izhikevich max |Δv| = 4.92e-12 mV、max |Δu| = 1.07e-14，脉冲数一致（10/10）；

@@ -22,7 +22,7 @@
 | HH | Cm=1, gNa=120, gK=36, gL=0.3, ENa=50, EK=-77, EL=-54.3；100ms，I=10µA/cm²（10–90ms） | 6 spikes，Vmax=40.2mV |
 | STDP | A+=0.01, A-=0.0105, tau=20ms；pre=[10,40]，post=[20,50]，w0=0.5 | w=0.509621 |
 
-一键复现（39 个测试 + 7 个 notebook 全执行；含 Brian2 跨模拟器校验、解析 f-I 与 HH dt 收敛断言）：
+一键复现（44 个测试 + 8 个 notebook 全执行；含 Brian2 跨模拟器校验、解析 f-I 与 HH dt 收敛断言）：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File projects\spiking-lab\verify.ps1
