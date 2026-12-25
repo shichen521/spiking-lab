@@ -1,7 +1,7 @@
 # Verification report (2026-12-26)
 
 Environment: Windows, Python 3.14.10; numpy 2.5.4, scipy 1.18.1, matplotlib 3.11.2; optional cross-check dependency brian2 2.11.0.
-Repository HEAD at time of report: `82fcc89` (tag `v0.1.0` points at evidence commit `6e27144`).
+Code baseline: `0694860` (AdEx cross-validation); this report is committed in `9dab615`; tag `v0.1.0` points at evidence-binding commit `63a5fac`.
 
 ## Commands and results
 
