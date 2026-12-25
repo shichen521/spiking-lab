@@ -95,5 +95,5 @@ python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 - 模型卡：`docs/model-card.md`
 - 文章：`docs/article-01-spiking-models.md`、`docs/article-02-brian2-fix-campaign.md`
 - 讲稿：`docs/talk-hh-izhikevich-10min.md`
-- 讲稿演示（10 页离线单文件，方向键翻页、N 显示讲稿、可打印为 PDF）：`talk/hh-izhikevich-10min.html`
+- 讲稿演示（10 页离线单文件，方向键翻页、N 显示讲稿、可打印为 PDF）：`talk/hh-izhikevich-10min.html`（PDF：`docs/talk-hh-izhikevich-10min.pdf`，10 页）
 - 数值稳定性 notebook：`notebooks/06-numerical-stability.ipynb`

@@ -70,9 +70,10 @@
   @media print {
     body { display: block; overflow: visible; background: #fff; color: #000; }
     .deck { width: 100%; height: auto; }
-    .slide { display: flex !important; position: relative; page-break-after: always; box-shadow: none; margin: 0 0 12px; min-height: 60vh; }
+    .slide { display: flex !important; position: relative; page-break-after: always; box-shadow: none; margin: 0 0 12px; min-height: 60vh; animation: none !important; opacity: 1 !important; transform: none !important; }
     .bar { display: none; }
     .notes { display: block; }
+    .progress, .bar { display: none !important; }
   }
 </style>
 </head>
