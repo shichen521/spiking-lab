@@ -41,7 +41,7 @@ spiking-lab/
 ├─ pyproject.toml
 ├─ verify.ps1                 # 一键校验：pytest
 ├─ src/spiking_lab/           # 包源码（models / stdp / tasks）
-├─ tests/                     # pytest 测试（24 个）
+├─ tests/                     # pytest 测试（26 个）
 ├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
 ├─ docs/                      # 文章、讲稿
 └─ notebooks/                 # 中文 notebook 01–05
