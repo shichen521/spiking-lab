@@ -1,10 +1,10 @@
-# 32 个 Brian2 修复的本地复现、补丁与验证记录（2026-12-25/26 夜间）
+# 33 个 Brian2 修复的本地复现、补丁与验证记录（2026-12-25/26 夜间）
 
 > 状态：本地完成，尚未向 brian-team/brian2 提交 PR（本机 GitHub 凭据失效，见文末阻塞说明）。所有补丁与 PR 正文位于 `docs/九维提升/brian2-*` 与 `docs/九维提升/brian2-pr-bodies/`。
 
 ## 1. 做了什么
 
-一夜之间在本地完成 32 个上游 issue 的复现、修复、回归测试与补丁打包：全部通过 `git apply --check`（对各自 pristine 基线与 live master `a37bee9` 均 rc=0）与定向 pytest：
+一夜之间在本地完成 33 个上游 issue 的复现、修复、回归测试与补丁打包：全部通过 `git apply --check`（对各自 pristine 基线与 live master `a37bee9` 均 rc=0）与定向 pytest：
 
 | # | 方向 | 摘要 |
 |---|---|---|
@@ -41,16 +41,17 @@
 | 406 | 连接 | 同时存在 pre/post 同名变量时，未加后缀使用给出 info 级提示 |
 | 879 | 设备 | `set_device` 新增 `automatic_build` 关键字（与 `build_on_run` 一致，冲突时报错） |
 | 1897 | 变量 | `mon.t[:]` 等 read-only 变量返回独立副本，避免读取已释放内存 |
+| 1829 | 开发体验 | 新增 CONTRIBUTING.md 贡献指南，README/开发文档加链接 |
 
 完整明细：`docs/九维提升/brian2-修复汇总-20261225.md`。
 
 ## 2. 方法
 
 1. 从 GitHub API / 本机缓存挑选无主或明确 bug 的 issue，逐个复现最小脚本；修复前先查 open PR 去重（跳过已有 PR 的 #1187/#767 等；#1897 的合并 PR 只覆盖部分路径，本次补 read-only 变量副本回归）。
-2. 从上游 master（或对应基线）取原文，生成 `orig<id>/` 与 `pr<id>/` 基线，做最小修改（#589/#1814/#1828/#1142/#754/#1770/#406/#879/#1897 使用各自 `orig<id>/` 基线）。
+2. 从上游 master（或对应基线）取原文，生成 `orig<id>/` 与 `pr<id>/` 基线，做最小修改（#589/#1814/#1828/#1142/#754/#1770/#406/#879/#1897/#1829 使用各自 `orig<id>/` 基线）。
 3. 写定向 pytest 回归测试；在 `brian2_work` 跑定向用例并对每个补丁跑 `git apply --check`。
 4. 生成统一 diff、PR 正文（标题/分支/文件/根因/验证命令/结果）与证据文档。
-5. 对全部 32 个补丁做回归检查：`tmp/brian2_fix/verify_all_patches.py` → 32/32 `git apply --check` 通过；live master 复核同样 32/32 rc=0。
+5. 对全部 33 个补丁做回归检查：`tmp/brian2_fix/verify_all_patches.py` → 33/33 `git apply --check` 通过；live master 复核同样 33/33 rc=0。
 
 ## 3. 经验与坑
 
@@ -62,12 +63,12 @@
 
 ## 4. 当前阻塞
 
-本机 GitHub 凭据全部失效（`gh_cred.get_token()` 抛出 `RuntimeError: no GitHub token in credential manager`，`gh auth status` 未登录，4 把 SSH key 均 Permission denied），因此 20 个可提交补丁无法 fork/推送/开 PR。
+本机 GitHub 凭据全部失效（`gh_cred.get_token()` 抛出 `RuntimeError: no GitHub token in credential manager`，`gh auth status` 未登录，4 把 SSH key 均 Permission denied），因此 21 个可提交补丁无法 fork/推送/开 PR。
 恢复步骤：
 1. `gh auth login`（把 8 位码贴回来）或把 `~/.ssh/id_ed25519.pub` 加到 GitHub Authentication Keys；
-2. 之后运行 `python tmp/brian2_fix/submit_prs.py --execute` 或按 `docs/九维提升/brian2-PR提交清单-20261225.md` 依次开 PR（注意 32 个中 12 个已有上游 open PR 覆盖，仅作参考不提交）。
+2. 之后运行 `python tmp/brian2_fix/submit_prs.py --execute` 或按 `docs/九维提升/brian2-PR提交清单-20261225.md` 依次开 PR（注意 33 个中 12 个已有上游 open PR 覆盖，仅作参考不提交）。
 
 ## 5. 下一步
 
-- 凭据恢复后：优先提交 20 个无 open PR 的 issue（#1102/#1087/#559/#994/#589/#1770/#406/#879/#1897 等）；
+- 凭据恢复后：优先提交 21 个无 open PR 的 issue（#1102/#1087/#559/#994/#589/#1770/#406/#879/#1897/#1829 等）；
 - 本地继续：spiking-lab 的 9 个 notebook、49 个 pytest、解析 f-I、HH dt 收敛、5 路 Brian2 交叉验证、sdist 打包完整性已入本体与测试。
