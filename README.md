@@ -22,6 +22,7 @@
 - SNN 线索学习：`python benchmarks\toy_task.py` → `benchmarks/results/toy_task.json`
 - 基准图：`python benchmarks\plot_results.py` → `docs/images/{fi_curves,stdp_learning,toy_task}.png`
 - 跨模拟器校验（LIF + Izhikevich + HH）：`python benchmarks\compare_brian2_lif.py` → `benchmarks/results/brian2_lif_crosscheck.json`（需 `pip install brian2`；无 brian2 时对应 pytest 自动跳过）
+- 时间步收敛（HH RK4）：`python benchmarks\dt_convergence.py` → `benchmarks/results/dt_convergence.json`
 
 ![f-I curves](docs/images/fi_curves.png)
 ![STDP learning](docs/images/stdp_learning.png)
@@ -78,7 +79,7 @@ python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 ## D 关联（gate1 口径）
 
 - **假设 H1**：固定种子与显式刺激下，LIF/Izhikevich/HH 复现文献级发放特性（f-I 单调上升、HH 动作电位峰值 ~40 mV），STDP 复现时序依赖（前-后配对 LTP、后-前配对 LTD 方向），可作为全脑仿真（WBE）局部神经元节点的可复现保真度基线。
-- **结果（本地，可复现）**：f-I 曲线（`benchmarks/results/fi_curve.json`）中 LIF 在 I=0→2 nA 发放率由 0 升至 44 Hz、Izhikevich 由 0 升至 44 Hz、HH 由 0 升至 80 Hz；HH vmax=40.2 mV；STDP 单对 +10 ms → Δw≈+0.00607（LTP）；SNN 玩具任务线索 A+教师配对后 w_A 0.5→0.9673、线索 B 保持 0.5（测试 A 发放、B 不发放）。跨模拟器校验（`benchmarks/results/brian2_lif_crosscheck.json`）与 Brian2 2.11.0：LIF Euler 最大差 1.35e-13 mV（7/7 发放时间戳一致），Izhikevich v/u 最大差 4.92e-12 / 1.07e-14（10/10），HH RK4 最大差 8.52e-13 mV（7/7）。结论：H1 在本地数据上成立（尚缺外链与外部采用证据）。
+- **结果（本地，可复现）**：f-I 曲线（`benchmarks/results/fi_curve.json`）中 LIF 在 I=0→2 nA 发放率由 0 升至 44 Hz、Izhikevich 由 0 升至 44 Hz、HH 由 0 升至 80 Hz；HH vmax=40.2 mV；STDP 单对 +10 ms → Δw≈+0.00607（LTP）；SNN 玩具任务线索 A+教师配对后 w_A 0.5→0.9673、线索 B 保持 0.5（测试 A 发放、B 不发放）。跨模拟器校验（`benchmarks/results/brian2_lif_crosscheck.json`）与 Brian2 2.11.0：LIF Euler 最大差 1.35e-13 mV（7/7 发放时间戳一致），Izhikevich v/u 最大差 4.92e-12 / 1.07e-14（10/10），HH RK4 最大差 8.52e-13 mV（7/7）；HH RK4 在 I=10、20 ms 下 dt 从 0.05 减到 0.00625 ms，终值误差 2.27e-5→8.00e-9 mV，观测收敛阶 3.68/3.86/3.94（四阶），dt=0.1 ms 溢出。结论：H1 在本地数据上成立（尚缺外链与外部采用证据）。
 
 ## 原则
 
