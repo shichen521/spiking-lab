@@ -2,7 +2,7 @@
 
 公开可复现的脉冲神经网络（SNN）建模实验室：**LIF / Izhikevich / HH + STDP**，固定随机种子，中文 notebook + tests + CI + 一键校验。
 
-> 状态：**W1–2 本地完成（2026-12-25）**：LIF/Izhikevich/HH 三个中文 notebook + 测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；仓库公开待 W2。
+> 状态：**W1–2 本地完成（2026-12-25）**：6 个中文 notebook + 33 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；仓库公开待 W2。
 
 ## 快速结果（固定种子/参数，可由 `verify.ps1` 复现）
 

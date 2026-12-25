@@ -45,7 +45,7 @@ $$C_m dV/dt = I - g_{Na} m^3 h (V-E_{Na}) - g_K n^4 (V-E_K) - g_L(V-E_L)$$
 - 积分：LIF/Izhikevich 用 Euler（dt=0.1）；HH 用 RK4（dt=0.01）。
 - 两个坑：Izhikevich 判据是 $v\ge30$（不是 −55）；HH 在 $V=-40/-55$ 的 0/0 用 `expm1` 或极限值。
 - 选择：要快、要多模式→Izhikevich；要可解析/最简→LIF；要机制与波形→HH。
-- 延伸：`04-stdp.ipynb` 看 STDP 权重窗口；`verify.ps1` 一键跑 18 个测试。
+- 延伸：`04-stdp.ipynb` 看 STDP 权重窗口；`verify.ps1` 一键跑 33 个测试；`06-numerical-stability.ipynb` 展示解析 f-I 与 dt 收敛。
 
 ## 结尾一句
 

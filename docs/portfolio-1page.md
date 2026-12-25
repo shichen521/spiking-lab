@@ -10,7 +10,7 @@
 
 | 项 | 结果 |
 |---|---|
-| 测试 | `python -m pytest tests -q` → 26 passed（含 5 个 notebook 代码单元执行与基准 golden 断言；有 brian2 时 +3 跨校验） |
+| 测试 | `python -m pytest tests -q` → 33 passed（含 6 个 notebook 代码单元执行、解析 f-I 与 HH dt 收敛断言；有 brian2 时 +3 跨校验） |
 | 一键验收 | `verify.ps1` → `SPIKING_LAB_VERIFY: PASS` |
 | LIF | 200 ms，I=1.5 nA，20–180 ms → 5 spikes |
 | Izhikevich | 400 ms，I=10，20–380 ms → 9 spikes |
