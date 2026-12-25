@@ -38,6 +38,19 @@
     "hodgkin_huxley_max_abs_v_diff": 8.522071937022702e-13,
     "hodgkin_huxley_spike_times_match": true,
     "hodgkin_huxley_spike_count": 7,
-    "integrators": "LIF/Izhikevich Euler, HH RK4"
+    "integrators": "LIF/Izhikevich Euler, HH RK4",
+    "stdp_match": true,
+    "stdp_results": {
+      "10.0": {
+        "ours": 0.5060653065971263,
+        "brian2": 0.5060653065971263,
+        "abs_diff": 0.0
+      },
+      "-10.0": {
+        "ours": 0.49363142807301735,
+        "brian2": 0.49363142807301735,
+        "abs_diff": 0.0
+      }
+    }
   }
 }

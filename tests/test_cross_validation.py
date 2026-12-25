@@ -11,6 +11,7 @@ import pytest
 pytest.importorskip("brian2")
 
 from spiking_lab.models import simulate_hh, simulate_izhikevich, simulate_lif
+from spiking_lab.stdp import stdp_pair_change
 
 
 def _load_bench():
@@ -53,3 +54,11 @@ def test_hh_matches_brian2_rk4():
     assert np.max(np.abs(np.asarray(ours["v"]) - v_ref)) < 1e-9
     assert len(ours["spike_times"]) == len(spikes_ref) == 7
     assert np.max(np.abs(ours["spike_times"] - spikes_ref)) < 1e-9
+
+
+def test_stdp_pair_matches_brian2():
+    mod = _load_bench()
+    for dt_ms in (10.0, -10.0):
+        ours = 0.5 + stdp_pair_change(dt_ms)
+        ref = mod.brian2_stdp_pair(dt_ms)
+        assert abs(ours - ref) < 1e-9

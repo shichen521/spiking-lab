@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from spiking_lab.models import simulate_hh, simulate_izhikevich, simulate_lif
+from spiking_lab.stdp import stdp_pair_change
 
 LIF_N = 2000
 IZH_N = 4000
@@ -190,6 +191,43 @@ def _spikes_match(a: np.ndarray, b: np.ndarray) -> bool:
     return bool(np.max(np.abs(a - b)) < 1e-9)
 
 
+def brian2_stdp_pair(dt_ms: float = 10.0, w0: float = 0.5, a_pre: float = 0.01,
+                     a_post: float = 0.0105, tau_ms: float = 20.0):
+    """Run one pre/post pair through Brian2's event-driven STDP and return final w."""
+    from brian2 import (StateMonitor, SpikeGeneratorGroup, Synapses, defaultclock,
+                        ms, run, start_scope)
+
+    start_scope()
+    pre_t = 10.0 if dt_ms >= 0 else 20.0
+    post_t = 20.0 if dt_ms >= 0 else 10.0
+    pre = SpikeGeneratorGroup(1, [0], [pre_t * ms])
+    post = SpikeGeneratorGroup(1, [0], [post_t * ms])
+    syn = Synapses(
+        pre,
+        post,
+        f"""
+        w : 1
+        dapre/dt = -apre/({tau_ms}*ms) : 1 (event-driven)
+        dapost/dt = -apost/({tau_ms}*ms) : 1 (event-driven)
+        """,
+        on_pre=f"""
+        apre += {a_pre}
+        w = clip(w - apost, 0, 1)
+        """,
+        on_post=f"""
+        apost += {a_post}
+        w = clip(w + apre, 0, 1)
+        """,
+        namespace={"Apre": a_pre, "Apost": a_post},
+    )
+    syn.connect()
+    syn.w = w0
+    defaultclock.dt = 0.1 * ms
+    mon = StateMonitor(syn, "w", record=True)
+    run(40 * ms)
+    return float(np.asarray(mon.w[0][-1]))
+
+
 def main() -> int:
     try:
         import brian2
@@ -219,6 +257,18 @@ def main() -> int:
     hh_spikes = np.asarray(ours_hh["spike_times"])
     hh_spikes_match = _spikes_match(hh_spikes, hh_spikes_ref)
 
+    # STDP single pair (pre-before-post LTP, post-before-pre LTD)
+    stdp_diffs = {}
+    for dt_ms in (10.0, -10.0):
+        w_ref = brian2_stdp_pair(dt_ms)
+        w_ours = 0.5 + stdp_pair_change(dt_ms)
+        stdp_diffs[dt_ms] = {
+            "ours": float(w_ours),
+            "brian2": float(w_ref),
+            "abs_diff": float(abs(w_ours - w_ref)),
+        }
+    stdp_match = all(v["abs_diff"] < 1e-9 for v in stdp_diffs.values())
+
     passed = (
         lif_v_diff < 1e-9
         and lif_spikes_match
@@ -227,6 +277,7 @@ def main() -> int:
         and izh_spikes_match
         and hh_v_diff < 1e-9
         and hh_spikes_match
+        and stdp_match
     )
 
     result = {
@@ -262,6 +313,11 @@ def main() -> int:
             "spike_times_match": hh_spikes_match,
             "spike_times_ms": [float(t) for t in hh_spikes],
         },
+        "stdp": {
+            "pairs_dt_ms": [10.0, -10.0],
+            "match": stdp_match,
+            "results": {str(k): v for k, v in stdp_diffs.items()},
+        },
     }
     out = Path(__file__).resolve().parent / "results" / "brian2_lif_crosscheck.json"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -273,7 +329,7 @@ def main() -> int:
         f"IZH max|dv|={izh_v_diff:.3e} max|du|={izh_u_diff:.3e} "
         f"spikes={len(izh_spikes)}/{len(izh_spikes_ref)} match={izh_spikes_match}; "
         f"HH max|dv|={hh_v_diff:.3e} spikes={len(hh_spikes)}/{len(hh_spikes_ref)} "
-        f"match={hh_spikes_match} -> {out}"
+        f"match={hh_spikes_match}; STDP match={stdp_match} -> {out}"
     )
     return 0 if passed else 1
 

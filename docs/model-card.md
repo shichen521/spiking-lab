@@ -12,7 +12,8 @@
 - 与 Brian2 2.11.0 交叉验证：
   - LIF 轨迹 max |Δv| = 1.35e-13 mV，脉冲数一致（7/7）；
   - Izhikevich max |Δv| = 4.92e-12 mV、max |Δu| = 1.07e-14，脉冲数一致（10/10）；
-  - HH max |Δv| = 8.52e-13 mV，脉冲数一致（7/7，Brian2 无复位仅取上升沿）。
+  - HH max |Δv| = 8.52e-13 mV，脉冲数一致（7/7，Brian2 无复位仅取上升沿）；
+  - STDP 单对 +10/−10 ms 与 Brian2 一致（Δw=+0.0060653 / −0.0063686）。
 - 解析与收敛：
   - LIF f-I 相对误差 <1%（`benchmarks/results/lif_analytic.json`）；
   - HH RK4 dt 减半误差 2.27e-5 → 8.00e-9 mV，观测阶 3.68/3.86/3.94（`benchmarks/results/dt_convergence.json`）。
