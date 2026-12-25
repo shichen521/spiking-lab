@@ -8,7 +8,7 @@
 - **学习**：经典 pair-based STDP 与按突触组织的 `simulate_stdp_synapses`。
 - **Notebook**：01 LIF、02 Izhikevich、03 HH、04 STDP、05 SNN 线索关联学习玩具任务。
 - **基准**：f-I 曲线（三模型）、STDP 50-trial 关联学习、SNN 60-trial 线索学习。
-- **验收**：`python -m pytest tests -q` → 33 passed（含 3 个跨模拟器校验、6 个 notebook 执行、解析 f-I 与 HH dt 收敛断言）；`powershell -File verify.ps1` → `SPIKING_LAB_VERIFY: PASS`。
+- **验收**：`python -m pytest tests -q` → 34 passed（含 4 个跨模拟器校验、6 个 notebook 执行、解析 f-I 与 HH dt 收敛断言）；`powershell -File verify.ps1` → `SPIKING_LAB_VERIFY: PASS`。
 - **文档**：`docs/article-01-spiking-models.md`、`docs/talk-hh-izhikevich-10min.md`。
 
 ## 复现命令

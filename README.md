@@ -2,7 +2,7 @@
 
 公开可复现的脉冲神经网络（SNN）建模实验室：**LIF / Izhikevich / HH + STDP**，固定随机种子，中文 notebook + tests + CI + 一键校验。
 
-> 状态：**W1–2 本地完成（2026-12-25）**：6 个中文 notebook + 33 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；仓库公开待 W2。
+> 状态：**W1–2 本地完成（2026-12-25）**：6 个中文 notebook + 34 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；仓库公开待 W2。
 
 ## 快速结果（固定种子/参数，可由 `verify.ps1` 复现）
 
@@ -76,7 +76,7 @@ python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 
 ## 路线（W1–W12）
 
-- W1–2：LIF / Izhikevich / HH 三个 notebook + 测试全 PASS + public，D 台账记 3 条（2026-12-25 扩至 6 个 notebook、33 tests）
+- W1–2：LIF / Izhikevich / HH 三个 notebook + 测试全 PASS + public，D 台账记 3 条（2026-12-25 扩至 6 个 notebook、34 tests）
 - W3–4：HH/Izhikevich 10 分钟讲清；第 1 个神经 OSS PR；第 1 篇文章
 - W5–8：基准 + SNN 玩具任务；v0.1 release；≥3 个外部反馈
 - W9–12：gate1 预检；作品集 v1；2027-01-15 前收口 L6 在途 PR
