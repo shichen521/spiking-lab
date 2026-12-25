@@ -13,6 +13,7 @@
 | HH | 100 ms, I=10 µA/cm² (10–90 ms) | 6 spikes, vmax 40.2 mV |
 | STDP | pre=[10,40] ms, post=[20,50] ms, w0=0.5 | w≈0.509621（4 对脉冲净 LTP；单对 +10ms → Δw≈+0.00607） |
 | SNN toy task | 2 突触，60 次线索 A+教师配对，线索 B 不配对 | final w=[0.9673, 0.5]；测试 A 发放 [10.0] ms，B 不发放 |
+| 跨模拟器校验 | LIF, 200 ms, I=1.5 nA, dt=0.1 ms, Euler | 与 Brian2 2.11.0 轨迹最大差 1.35e-13 mV，发放 7/7（时间戳完全一致） |
 
 ## 基准与玩具任务
 
@@ -20,6 +21,7 @@
 - STDP 关联：`python benchmarks\toy_stdp_learning.py` → `benchmarks/results/toy_stdp.json`
 - SNN 线索学习：`python benchmarks\toy_task.py` → `benchmarks/results/toy_task.json`
 - 基准图：`python benchmarks\plot_results.py` → `docs/images/{fi_curves,stdp_learning,toy_task}.png`
+- 跨模拟器校验：`python benchmarks\compare_brian2_lif.py` → `benchmarks/results/brian2_lif_crosscheck.json`（需 `pip install brian2`；无 brian2 时对应 pytest 自动跳过）
 
 ![f-I curves](docs/images/fi_curves.png)
 ![STDP learning](docs/images/stdp_learning.png)
@@ -41,7 +43,7 @@ spiking-lab/
 ├─ pyproject.toml
 ├─ verify.ps1                 # 一键校验：pytest
 ├─ src/spiking_lab/           # 包源码（models / stdp / tasks）
-├─ tests/                     # pytest 测试（26 个）
+├─ tests/                     # pytest 测试（26 个 + 1 个可选 Brian2 跨校验）
 ├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
 ├─ docs/                      # 文章、讲稿
 └─ notebooks/                 # 中文 notebook 01–05
@@ -76,7 +78,7 @@ python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 ## D 关联（gate1 口径）
 
 - **假设 H1**：固定种子与显式刺激下，LIF/Izhikevich/HH 复现文献级发放特性（f-I 单调上升、HH 动作电位峰值 ~40 mV），STDP 复现时序依赖（前-后配对 LTP、后-前配对 LTD 方向），可作为全脑仿真（WBE）局部神经元节点的可复现保真度基线。
-- **结果（本地，可复现）**：f-I 曲线（`benchmarks/results/fi_curve.json`）中 LIF 在 I=0→2 nA 发放率由 0 升至 44 Hz、Izhikevich 由 0 升至 44 Hz、HH 由 0 升至 80 Hz；HH vmax=40.2 mV；STDP 单对 +10 ms → Δw≈+0.00607（LTP）；SNN 玩具任务线索 A+教师配对后 w_A 0.5→0.9673、线索 B 保持 0.5（测试 A 发放、B 不发放）。结论：H1 在本地数据上成立（尚缺外链与外部采用证据）。
+- **结果（本地，可复现）**：f-I 曲线（`benchmarks/results/fi_curve.json`）中 LIF 在 I=0→2 nA 发放率由 0 升至 44 Hz、Izhikevich 由 0 升至 44 Hz、HH 由 0 升至 80 Hz；HH vmax=40.2 mV；STDP 单对 +10 ms → Δw≈+0.00607（LTP）；SNN 玩具任务线索 A+教师配对后 w_A 0.5→0.9673、线索 B 保持 0.5（测试 A 发放、B 不发放）。跨模拟器校验（`benchmarks/results/brian2_lif_crosscheck.json`）与 Brian2 2.11.0 的 LIF Euler 轨迹最大差 1.35e-13 mV、7/7 发放时间戳一致。结论：H1 在本地数据上成立（尚缺外链与外部采用证据）。
 
 ## 原则
 

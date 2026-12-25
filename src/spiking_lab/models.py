@@ -46,9 +46,13 @@ def simulate_lif(
         dv = (-(v[i] - v_rest) + r_m * i_in) / tau_m
         v[i + 1] = v[i] + dt * dv
         if v[i + 1] >= v_th:
-            spike_times.append((i + 1) * dt)
+            # Spike timestamps and the refractory boundary follow Brian2's
+            # convention: the spike is attributed to the start of the step in
+            # which the threshold was crossed, and the neuron may integrate
+            # again t_ref after that step.
+            spike_times.append(i * dt)
             v[i + 1] = v_reset
-            ref_until = (i + 1) + t_ref / dt
+            ref_until = i + t_ref / dt
     return {
         "v": v,
         "spike_times": np.asarray(spike_times, dtype=float),

@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "brian2_version": "2.11.0",
+  "n_samples": 2000,
+  "dt_ms": 0.1,
+  "I_nA": 1.5,
+  "max_abs_v_diff_mV": 1.3500311979441904e-13,
+  "spike_count": 7,
+  "brian2_spike_count": 7,
+  "spike_times_match": true,
+  "spike_times_ms": [
+    21.900000000000002,
+    51.5,
+    81.10000000000001,
+    110.7,
+    140.3,
+    169.9,
+    199.5
+  ]
+}
