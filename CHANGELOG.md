@@ -7,7 +7,9 @@
 - Fixed: inhibitory connections in `simulate_lif_network` now subtract current (`weight_inh` is a magnitude); previously the positive weight was added.
 - Added `spiking_lab.analysis` (spike counts, firing rates, ISI CV, windowed Fano factor, population rate histogram) with 4 tests (`tests/test_analysis.py`).
 - Added notebook `08-network-statistics.ipynb` (population rate histogram, Fano factor and ISI CV of the 80+20 LIF network).
-- Tests: now 44 pytest tests (including 8 notebook executions and 4 optional Brian2 cross-validation tests).
+- Added `spiking_lab.models.simulate_adex` (adaptive exponential integrate-and-fire, Euler; 3 tests in `tests/test_adex.py`).
+- Added notebook `09-adex.ipynb` (adaptation current reduces 700 pA firing from 30 to 9 spikes in 1000 ms).
+- Tests: now 48 pytest tests (including 9 notebook executions and 4 optional Brian2 cross-validation tests).
 
 ## 0.1.0 — 2026-12-25
 

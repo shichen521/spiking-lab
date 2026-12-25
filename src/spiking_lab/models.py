@@ -196,3 +196,70 @@ def simulate_hh(
         "spike_times": np.asarray(spike_times, dtype=float),
         "spike_count": len(spike_times),
     }
+
+
+def simulate_adex(
+    current,
+    dt: float = 0.1,
+    c: float = 281.0,
+    g_l: float = 30.0,
+    e_l: float = -70.6,
+    v_t: float = -50.4,
+    delta_t: float = 2.0,
+    tau_w: float = 144.0,
+    a: float = 4.0,
+    b: float = 80.5,
+    v_reset: float = -70.6,
+    v_peak: float = 0.0,
+    t_ref: float = 2.0,
+    noise_std: float = 0.0,
+    seed: int = 0,
+):
+    """Adaptive exponential integrate-and-fire neuron (Euler integration).
+
+    C dv/dt = -g_l (v - e_l) + g_l delta_t exp((v - v_t) / delta_t) - w + I
+    tau_w dw/dt = a (v - e_l) - w
+
+    Units: voltage mV, time ms, current pA, capacitance pF, conductance nS.
+    On a spike the membrane potential is reset to ``v_reset`` and the
+    adaptation current is incremented by ``b``.
+
+    Returns a dict with ``v``, ``w``, ``spike_times`` (ms) and ``spike_count``.
+    """
+    current = np.asarray(current, dtype=float)
+    n = current.shape[0]
+    rng = np.random.default_rng(seed)
+    v = np.empty(n)
+    w = np.empty(n)
+    v[0] = e_l
+    w[0] = 0.0
+    ref_until = -np.inf
+    spike_times = []
+    for i in range(n - 1):
+        if i < ref_until:
+            v[i + 1] = v_reset
+            w[i + 1] = w[i] - dt * w[i] / tau_w
+            continue
+        i_in = current[i]
+        if noise_std > 0:
+            i_in = i_in + rng.normal(0.0, noise_std)
+        dv = (
+            -g_l * (v[i] - e_l)
+            + g_l * delta_t * np.exp(np.clip((v[i] - v_t) / delta_t, -50.0, 25.0))
+            - w[i]
+            + i_in
+        ) / c
+        dw = (a * (v[i] - e_l) - w[i]) / tau_w
+        v[i + 1] = v[i] + dt * dv
+        w[i + 1] = w[i] + dt * dw
+        if v[i + 1] >= v_peak:
+            spike_times.append(i * dt)
+            v[i + 1] = v_reset
+            w[i + 1] = w[i + 1] + b
+            ref_until = i + t_ref / dt
+    return {
+        "v": v,
+        "w": w,
+        "spike_times": np.asarray(spike_times, dtype=float),
+        "spike_count": len(spike_times),
+    }

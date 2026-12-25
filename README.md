@@ -2,7 +2,7 @@
 
 公开可复现的脉冲神经网络（SNN）建模实验室：**LIF / Izhikevich / HH + STDP**，固定随机种子，中文 notebook + tests + CI + 一键校验。
 
-> 状态：**W1–2 本地完成（2026-12-25）**：8 个中文 notebook + 44 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；仓库公开待 W2。
+> 状态：**W1–2 本地完成（2026-12-25）**：9 个中文 notebook + 48 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；仓库公开待 W2。
 
 ## 快速结果（固定种子/参数，可由 `verify.ps1` 复现）
 
@@ -10,6 +10,7 @@
 |---|---|---|
 | LIF | 200 ms, I=1.5 nA (20–180 ms) | 5 spikes |
 | Izhikevich | 400 ms, I=10 (20–380 ms) | 9 spikes |
+| AdEx | 1000 ms, I=700 pA, b=0 / b=80.5 pA | 30 spikes / 9 spikes（适应；首次 24.8 ms） |
 | HH | 100 ms, I=10 µA/cm² (10–90 ms) | 6 spikes, vmax 40.2 mV |
 | STDP | pre=[10,40] ms, post=[20,50] ms, w0=0.5 | w≈0.509621（4 对脉冲净 LTP；单对 +10ms → Δw≈+0.00607） |
 | SNN toy task | 2 突触，60 次线索 A+教师配对，线索 B 不配对 | final w=[0.9673, 0.5]；测试 A 发放 [10.0] ms，B 不发放 |
@@ -28,6 +29,7 @@
 - 数值稳定性 notebook：`notebooks/06-numerical-stability.ipynb`（LIF 解析 f-I + HH RK4 dt 收敛）
 - 网络 notebook：`notebooks/07-balanced-network.ipynb`（80 兴奋 + 20 抑制 LIF 网络、栅格图、发放率分布、种子复现）
 - 网络统计 notebook：`notebooks/08-network-statistics.ipynb`（群体发放率直方图、Fano 因子、ISI CV，全部由 `spiking_lab.analysis` 计算）
+- AdEx notebook：`notebooks/09-adex.ipynb`（指数膜电位 + 自适应电流 w；b=0 持续发放 30 次 vs b=80.5 pA 适应后 9 次）
 
 ![f-I curves](docs/images/fi_curves.png)
 ![STDP learning](docs/images/stdp_learning.png)
@@ -51,10 +53,10 @@ spiking-lab/
 ├─ pyproject.toml
 ├─ verify.ps1                 # 一键校验：pytest
 ├─ src/spiking_lab/           # 包源码（models / stdp / tasks / network / analysis）
-├─ tests/                     # pytest 测试（44 个，含 4 个可选 Brian2 跨校验 + 8 个 notebook 执行）
+├─ tests/                     # pytest 测试（48 个，含 4 个可选 Brian2 跨校验 + 9 个 notebook 执行）
 ├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
 ├─ docs/                      # 文章、讲稿
-└─ notebooks/                 # 中文 notebook 01–08
+└─ notebooks/                 # 中文 notebook 01–09
 ```
 
 ## 复现
@@ -72,13 +74,13 @@ python -m build                      # 需要 setuptools + build
 python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 ```
 
-- wheel：`dist/spiking_lab-0.1.0-py3-none-any.whl`（9,448 B，sha256 `EFAA3CCF970C00DD328410176957C6D86D3A7587E17831C84F9915C26BC0996C`）
-- sdist：`dist/spiking_lab-0.1.0.tar.gz`（45,027 B，sha256 `6241FD248A43DBD1982B47B4797809B739C4245BC9A434E82039DBEFFE919343`；MANIFEST.in 已包含 notebooks/、benchmarks/、tests/、CHANGELOG、CITATION）
+- wheel：`dist/spiking_lab-0.1.0-py3-none-any.whl`（9,816 B，sha256 `373b977b83cdfc8e1e93703b7fe7e3412f13b53cdf144f2f49f1dbe41390fe74`）
+- sdist：`dist/spiking_lab-0.1.0.tar.gz`（46,716 B，sha256 `024a03c393154548127f26bd99f1d2a95bed81e4540e398e3436b22a13515303`；MANIFEST.in 已包含 notebooks/、benchmarks/、tests/、CHANGELOG、CITATION）
 - 发布说明：`docs/release-v0.1.md`；变更记录：`CHANGELOG.md`；引用：`CITATION.cff`
 
 ## 路线（W1–W12）
 
-- W1–2：LIF / Izhikevich / HH 三个 notebook + 测试全 PASS + public，D 台账记 3 条（2026-12-26 扩至 8 个 notebook、44 tests）
+- W1–2：LIF / Izhikevich / HH 三个 notebook + 测试全 PASS + public，D 台账记 3 条（2026-12-26 扩至 9 个 notebook、48 tests）
 - W3–4：HH/Izhikevich 10 分钟讲清；第 1 个神经 OSS PR；第 1 篇文章
 - W5–8：基准 + SNN 玩具任务；v0.1 release；≥3 个外部反馈
 - W9–12：gate1 预检；作品集 v1；2027-01-15 前收口 L6 在途 PR

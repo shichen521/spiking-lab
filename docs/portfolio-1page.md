@@ -1,6 +1,6 @@
 # spiking-lab — 1 页作品集（v0.1.0）
 
-**一句话**：一个可复现、可教学、带测试的脉冲神经网络建模套件：LIF / Izhikevich / Hodgkin–Huxley + STDP，8 个中文 notebook，44 个 pytest 测试（含 notebook 代码单元执行、解析 f-I 与 HH dt 收敛断言），固定随机种子；LIF / Izhikevich / HH / STDP 均已与 Brian2 2.11.0 对齐（最大差 1.35e-13 / 4.92e-12 / 8.52e-13 mV，STDP 差 0）。
+**一句话**：一个可复现、可教学、带测试的脉冲神经网络建模套件：LIF / Izhikevich / AdEx / Hodgkin–Huxley + STDP，9 个中文 notebook，48 个 pytest 测试（含 notebook 代码单元执行、解析 f-I 与 HH dt 收敛断言），固定随机种子；LIF / Izhikevich / HH / STDP 均已与 Brian2 2.11.0 对齐（最大差 1.35e-13 / 4.92e-12 / 8.52e-13 mV，STDP 差 0）。
 
 ## 解决什么问题
 
@@ -10,7 +10,7 @@
 
 | 项 | 结果 |
 |---|---|
-| 测试 | `python -m pytest tests -q` → 44 passed（8 个 notebook 代码单元执行、解析 f-I、HH dt 收敛、4 路 Brian2 交叉验证） |
+| 测试 | `python -m pytest tests -q` → 48 passed（9 个 notebook 代码单元执行、解析 f-I、HH dt 收敛、4 路 Brian2 交叉验证） |
 | 一键验收 | `verify.ps1` → `SPIKING_LAB_VERIFY: PASS` |
 | LIF | 200 ms，I=1.5 nA，20–180 ms → 5 spikes；vs Brian2 Δv 1.35e-13 mV，7/7 匹配 |
 | Izhikevich | 400 ms，I=10，20–180 ms → 9 spikes；vs Brian2 Δv 4.92e-12、Δu 1.07e-14，10/10 匹配 |
@@ -18,7 +18,7 @@
 | STDP | pre=[10,40] ms, post=[20,50] ms, w0=0.5 → w≈0.509621；单对 +10/−10 ms 与 Brian2 完全一致 |
 | 数值稳定性 | HH dt 收敛阶 3.68/3.86/3.94（期望 4）；dt=0.1 发散（误差曲线边界） |
 | SNN 玩具任务 | 60 次线索 A + 教师配对 → w=[0.9673, 0.5]；A 发放 [10.0] ms，B 不发放 |
-| 发布 | `python -m build` → wheel 9,448 B / sdist 45,027 B；sdist 解压后 pytest 44 passed；干净安装 wheel 后 import OK (0.1.0) |
+| 发布 | `python -m build` → wheel 9,816 B / sdist 46,716 B；sdist 解压后 pytest 48 passed；干净安装 wheel 后 import OK (0.1.0) |
 
 ## 交付物
 
