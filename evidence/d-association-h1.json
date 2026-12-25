@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "owner": "25329",
+  "repo": "spiking-lab",
+  "created": "2026-12-25",
+  "hypothesis": "H1: 固定种子与显式刺激下，LIF/Izhikevich/HH 复现文献级发放特性（f-I 单调上升、HH 峰值 ~40 mV），STDP 复现时序依赖（前-后配对 LTP、后-前配对 LTD 方向），可作为全脑仿真（WBE）局部神经元节点的可复现保真度基线。",
+  "result": {
+    "id": "D-20261225-04",
+    "date": "2026-12-25",
+    "claim": "spiking-lab 的 4 个模型/学习任务在固定种子下给出一致的文献级定性行为，并作为 WBE 局部节点保真度基线",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File projects\\spiking-lab\\verify.ps1",
+    "seed": 42,
+    "expected": "LIF/Izhikevich/HH 发放率随 I 单调上升（I=0→最大 I 由 0 Hz 起）；HH vmax≈40 mV；pre-before-post STDP Δw>0；线索 A 配对后 w_A>0.5 且线索 B 不发放",
+    "actual": "fi_curve.json: LIF 0→44 Hz (I=0→2), Izhikevich 0→44 Hz (I=0→20), HH 0→80 Hz (I=0→20); HH vmax=40.2 mV; toy_stdp Δw=[+0.30327, -0.00962] over 50 trials; toy_task w=[0.96728, 0.5], cue_a_spikes=[10.0] ms, cue_b_spikes=[]",
+    "output_path": "projects/spiking-lab/benchmarks/results/",
+    "commit": "c382638",
+    "link": "",
+    "gate": "gate1",
+    "d_link": "WBE 局部节点保真度与可复现性基线；同一套指标可在后续网络级仿真复用",
+    "verified_by": "self"
+  },
+  "status": "local-pass-pending-external-link",
+  "note": "缺公开链接前不计入 D gate1 正式证据；仓库 push/公开与录屏需用户授权（本机 GitHub 凭据 2026-12-25 失效）。"
+}

@@ -73,6 +73,11 @@ python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 - W5–8：基准 + SNN 玩具任务；v0.1 release；≥3 个外部反馈
 - W9–12：gate1 预检；作品集 v1；2027-01-15 前收口 L6 在途 PR
 
+## D 关联（gate1 口径）
+
+- **假设 H1**：固定种子与显式刺激下，LIF/Izhikevich/HH 复现文献级发放特性（f-I 单调上升、HH 动作电位峰值 ~40 mV），STDP 复现时序依赖（前-后配对 LTP、后-前配对 LTD 方向），可作为全脑仿真（WBE）局部神经元节点的可复现保真度基线。
+- **结果（本地，可复现）**：f-I 曲线（`benchmarks/results/fi_curve.json`）中 LIF 在 I=0→2 nA 发放率由 0 升至 44 Hz、Izhikevich 由 0 升至 44 Hz、HH 由 0 升至 80 Hz；HH vmax=40.2 mV；STDP 单对 +10 ms → Δw≈+0.00607（LTP）；SNN 玩具任务线索 A+教师配对后 w_A 0.5→0.9673、线索 B 保持 0.5（测试 A 发放、B 不发放）。结论：H1 在本地数据上成立（尚缺外链与外部采用证据）。
+
 ## 原则
 
 - 固定种子；每个结果附复现命令 + PASS 输出 + 链接（无外链不算进 D 台账）。
