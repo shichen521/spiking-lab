@@ -9,7 +9,7 @@
 - Added notebook `08-network-statistics.ipynb` (population rate histogram, Fano factor and ISI CV of the 80+20 LIF network).
 - Added `spiking_lab.models.simulate_adex` (adaptive exponential integrate-and-fire, Euler; 3 tests in `tests/test_adex.py`).
 - Added notebook `09-adex.ipynb` (adaptation current reduces 700 pA firing from 30 to 9 spikes in 1000 ms).
-- Tests: now 48 pytest tests (including 9 notebook executions and 4 optional Brian2 cross-validation tests).
+- Tests: now 49 pytest tests (including 9 notebook executions and 5 optional Brian2 cross-validation tests); the Brian2 cross-validation now covers AdEx as well.
 
 ## 0.1.0 — 2026-12-25
 

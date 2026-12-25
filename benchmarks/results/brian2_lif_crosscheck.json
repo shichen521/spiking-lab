@@ -58,6 +58,22 @@
       89.93
     ]
   },
+  "adex": {
+    "n_samples": 5000,
+    "I_pA": 700.0,
+    "max_abs_v_diff": 2.772502227799123e-10,
+    "max_abs_w_diff": 1.0231815394945443e-12,
+    "spike_count": 5,
+    "brian2_spike_count": 5,
+    "spike_times_match": true,
+    "spike_times_ms": [
+      24.8,
+      65.4,
+      144.20000000000002,
+      266.90000000000003,
+      394.3
+    ]
+  },
   "stdp": {
     "pairs_dt_ms": [
       10.0,

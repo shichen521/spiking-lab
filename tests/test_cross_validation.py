@@ -10,7 +10,12 @@ import pytest
 
 pytest.importorskip("brian2")
 
-from spiking_lab.models import simulate_hh, simulate_izhikevich, simulate_lif
+from spiking_lab.models import (
+    simulate_adex,
+    simulate_hh,
+    simulate_izhikevich,
+    simulate_lif,
+)
 from spiking_lab.stdp import stdp_pair_change
 
 
@@ -53,6 +58,20 @@ def test_hh_matches_brian2_rk4():
 
     assert np.max(np.abs(np.asarray(ours["v"]) - v_ref)) < 1e-9
     assert len(ours["spike_times"]) == len(spikes_ref) == 7
+    assert np.max(np.abs(ours["spike_times"] - spikes_ref)) < 1e-9
+
+
+def test_adex_matches_brian2_euler():
+    mod = _load_bench()
+    n_neurons, dt_ms, current_pA = 5000, 0.1, 700.0
+    ours = simulate_adex(np.full(n_neurons, current_pA), dt=dt_ms)
+    v_ref, w_ref, spikes_ref = mod.brian2_adex(
+        n_neurons=n_neurons, dt_ms=dt_ms, current_pA=current_pA
+    )
+
+    assert np.max(np.abs(np.asarray(ours["v"]) - v_ref)) < 1e-9
+    assert np.max(np.abs(np.asarray(ours["w"]) - w_ref)) < 1e-9
+    assert len(ours["spike_times"]) == len(spikes_ref) == 5
     assert np.max(np.abs(ours["spike_times"] - spikes_ref)) < 1e-9
 
 

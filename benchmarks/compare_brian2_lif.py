@@ -1,6 +1,6 @@
 """Cross-validate our implementations against Brian2 (euler integrator).
 
-Covers LIF (with refractory period), Izhikevich, and Hodgkin-Huxley. Run from the repository
+Covers LIF (with refractory period), Izhikevich, Hodgkin-Huxley, and AdEx. Run from the repository
 root with ``python benchmarks/compare_brian2_lif.py``. Requires an
 importable ``brian2`` (pip install brian2, or PYTHONPATH pointing at a brian2
 source tree). Writes benchmarks/results/brian2_lif_crosscheck.json and exits
@@ -18,17 +18,24 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from spiking_lab.models import simulate_hh, simulate_izhikevich, simulate_lif
+from spiking_lab.models import (
+    simulate_adex,
+    simulate_hh,
+    simulate_izhikevich,
+    simulate_lif,
+)
 from spiking_lab.stdp import stdp_pair_change
 
 LIF_N = 2000
 IZH_N = 4000
 HH_N = 10000
+ADEX_N = 5000
 DT_MS = 0.1
 HH_DT_MS = 0.01
 LIF_I_NA = 1.5
 IZH_I = 10.0
 HH_I = 10.0
+ADEX_I = 700.0
 
 
 def brian2_lif(n: int = LIF_N, dt_ms: float = DT_MS, i_na: float = LIF_I_NA):
@@ -186,6 +193,59 @@ def brian2_hh(n: int = HH_N, dt_ms: float = HH_DT_MS, i_ext: float = HH_I):
     return np.asarray(state.v[0]), raw
 
 
+def brian2_adex(
+    n_neurons: int = ADEX_N, dt_ms: float = DT_MS, current_pA: float = ADEX_I
+):
+    from brian2 import (
+        NeuronGroup,
+        SpikeMonitor,
+        StateMonitor,
+        defaultclock,
+        ms,
+        mV,
+        nS,
+        pA,
+        pF,
+        run,
+        start_scope,
+    )
+
+    start_scope()
+    group = NeuronGroup(
+        1,
+        """
+        dV/dt = (-g_l*(V - e_l) + g_l*delta_t*exp((V - v_t)/delta_t) - w + I_ext)/c : volt (unless refractory)
+        dw/dt = (a*(V - e_l) - w)/tau_w : amp
+        """,
+        threshold="V > 0*mV",
+        reset="V = e_l; w += b",
+        refractory="2*ms",
+        method="euler",
+        namespace={
+            "c": 281.0 * pF,
+            "g_l": 30.0 * nS,
+            "e_l": -70.6 * mV,
+            "v_t": -50.4 * mV,
+            "delta_t": 2.0 * mV,
+            "tau_w": 144.0 * ms,
+            "a": 4.0 * nS,
+            "b": 80.5 * pA,
+            "I_ext": current_pA * pA,
+        },
+    )
+    group.V = -70.6 * mV
+    group.w = 0 * pA
+    state = StateMonitor(group, ["V", "w"], record=True)
+    spikes = SpikeMonitor(group)
+    defaultclock.dt = dt_ms * ms
+    run(n_neurons * dt_ms * ms)
+    return (
+        np.asarray(state.V[0] / mV),
+        np.asarray(state.w[0] / pA),
+        np.asarray(spikes.t / ms),
+    )
+
+
 def _spikes_match(a: np.ndarray, b: np.ndarray) -> bool:
     if len(a) != len(b):
         return False
@@ -260,6 +320,14 @@ def main() -> int:
     hh_spikes = np.asarray(ours_hh["spike_times"])
     hh_spikes_match = _spikes_match(hh_spikes, hh_spikes_ref)
 
+    # AdEx
+    ours_adex = simulate_adex(np.full(ADEX_N, ADEX_I), dt=DT_MS)
+    v_adex_ref, w_adex_ref, adex_spikes_ref = brian2_adex()
+    adex_v_diff = float(np.max(np.abs(np.asarray(ours_adex["v"]) - v_adex_ref)))
+    adex_w_diff = float(np.max(np.abs(np.asarray(ours_adex["w"]) - w_adex_ref)))
+    adex_spikes = np.asarray(ours_adex["spike_times"])
+    adex_spikes_match = _spikes_match(adex_spikes, adex_spikes_ref)
+
     # STDP single pair (pre-before-post LTP, post-before-pre LTD)
     stdp_diffs = {}
     for dt_ms in (10.0, -10.0):
@@ -280,6 +348,9 @@ def main() -> int:
         and izh_spikes_match
         and hh_v_diff < 1e-9
         and hh_spikes_match
+        and adex_v_diff < 1e-9
+        and adex_w_diff < 1e-9
+        and adex_spikes_match
         and stdp_match
     )
 
@@ -316,6 +387,16 @@ def main() -> int:
             "spike_times_match": hh_spikes_match,
             "spike_times_ms": [float(t) for t in hh_spikes],
         },
+        "adex": {
+            "n_samples": ADEX_N,
+            "I_pA": ADEX_I,
+            "max_abs_v_diff": adex_v_diff,
+            "max_abs_w_diff": adex_w_diff,
+            "spike_count": int(ours_adex["spike_count"]),
+            "brian2_spike_count": int(len(adex_spikes_ref)),
+            "spike_times_match": adex_spikes_match,
+            "spike_times_ms": [float(t) for t in adex_spikes],
+        },
         "stdp": {
             "pairs_dt_ms": [10.0, -10.0],
             "match": stdp_match,
@@ -332,7 +413,10 @@ def main() -> int:
         f"IZH max|dv|={izh_v_diff:.3e} max|du|={izh_u_diff:.3e} "
         f"spikes={len(izh_spikes)}/{len(izh_spikes_ref)} match={izh_spikes_match}; "
         f"HH max|dv|={hh_v_diff:.3e} spikes={len(hh_spikes)}/{len(hh_spikes_ref)} "
-        f"match={hh_spikes_match}; STDP match={stdp_match} -> {out}"
+        f"match={hh_spikes_match}; "
+        f"AdEx max|dv|={adex_v_diff:.3e} max|dw|={adex_w_diff:.3e} "
+        f"spikes={len(adex_spikes)}/{len(adex_spikes_ref)} match={adex_spikes_match}; "
+        f"STDP match={stdp_match} -> {out}"
     )
     return 0 if passed else 1
 
