@@ -54,7 +54,7 @@ def test_hh_matches_brian2_rk4():
     mod = _load_bench()
     n, dt, i_ext = 10000, 0.01, 10.0
     ours = simulate_hh(np.full(n, i_ext), dt=dt)
-    v_ref, spikes_ref = mod.brian2_hh(n=n, dt_ms=dt, i_ext=i_ext)
+    v_ref, spikes_ref = mod.brian2_hh(n_neurons=n, dt_ms=dt, i_ext=i_ext)
 
     assert np.max(np.abs(np.asarray(ours["v"]) - v_ref)) < 1e-9
     assert len(ours["spike_times"]) == len(spikes_ref) == 7

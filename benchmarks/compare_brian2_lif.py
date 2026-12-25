@@ -108,7 +108,7 @@ def brian2_izhikevich(n: int = IZH_N, dt_ms: float = DT_MS, i_value: float = IZH
     )
 
 
-def brian2_hh(n: int = HH_N, dt_ms: float = HH_DT_MS, i_ext: float = HH_I):
+def brian2_hh(n_neurons: int = HH_N, dt_ms: float = HH_DT_MS, i_ext: float = HH_I):
     from brian2 import (
         NeuronGroup,
         SpikeMonitor,
@@ -183,7 +183,7 @@ def brian2_hh(n: int = HH_N, dt_ms: float = HH_DT_MS, i_ext: float = HH_I):
     state = StateMonitor(group, "v", record=True)
     spikes = SpikeMonitor(group)
     defaultclock.dt = dt_ms * ms
-    run(n * dt_ms * ms)
+    run(n_neurons * dt_ms * ms)
     # Without a reset, Brian2's threshold stays true for consecutive steps
     # within one action potential; keep the first event of each burst.
     raw = np.asarray(spikes.t / ms)
