@@ -18,7 +18,7 @@
 | STDP | pre=[10,40] ms, post=[20,50] ms, w0=0.5 → w≈0.509621；单对 +10/−10 ms 与 Brian2 完全一致 |
 | 数值稳定性 | HH dt 收敛阶 3.68/3.86/3.94（期望 4）；dt=0.1 发散（误差曲线边界） |
 | SNN 玩具任务 | 60 次线索 A + 教师配对 → w=[0.9673, 0.5]；A 发放 [10.0] ms，B 不发放 |
-| 发布 | `python -m build` → wheel 8,139 B / sdist 41,415 B；sdist 解压后 pytest 39 passed；干净安装 wheel 后 import OK (0.1.0) |
+| 发布 | `python -m build` → wheel 8,184 B / sdist 41,674 B；sdist 解压后 pytest 39 passed；干净安装 wheel 后 import OK (0.1.0) |
 
 ## 交付物
 
