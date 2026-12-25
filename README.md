@@ -19,6 +19,11 @@
 - f-I 曲线：`python benchmarks\fi_curve.py` → `benchmarks/results/fi_curve.{md,json}`
 - STDP 关联：`python benchmarks\toy_stdp_learning.py` → `benchmarks/results/toy_stdp.json`
 - SNN 线索学习：`python benchmarks\toy_task.py` → `benchmarks/results/toy_task.json`
+- 基准图：`python benchmarks\plot_results.py` → `docs/images/{fi_curves,stdp_learning,toy_task}.png`
+
+![f-I curves](docs/images/fi_curves.png)
+![STDP learning](docs/images/stdp_learning.png)
+![SNN toy task](docs/images/toy_task.png)
 
 ## 目标（12 个月）
 
@@ -35,7 +40,7 @@ spiking-lab/
 ├─ README.md
 ├─ pyproject.toml
 ├─ verify.ps1                 # 一键校验：pytest
-├─ src/spiking_lab/           # 包源码（占位）
+├─ src/spiking_lab/           # 包源码（models / stdp / tasks）
 ├─ tests/                     # pytest 测试（24 个）
 ├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
 ├─ docs/                      # 文章、讲稿
@@ -48,6 +53,18 @@ spiking-lab/
 # 建议在项目目录内，用 Python 3.10+（依赖：numpy、scipy、pytest）
 powershell -NoProfile -ExecutionPolicy Bypass -File projects\spiking-lab\verify.ps1
 ```
+
+## 安装与发布（v0.1.0 本地产物）
+
+```powershell
+cd projects\spiking-lab
+python -m build                      # 需要 setuptools + build
+python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
+```
+
+- wheel：`dist/spiking_lab-0.1.0-py3-none-any.whl`（6,275 B，sha256 `6F70C1BE4B693B880386EB56CAA4184C2A9AC6769083AE593D9195F5DF65A3BF`）
+- sdist：`dist/spiking_lab-0.1.0.tar.gz`（9,455 B，sha256 `F257D77A83A0A0DF24F0F7A68A4F2C796EA0D31ED5C84EC1B83B7704FF752AD1`）
+- 发布说明：`docs/release-v0.1.md`；变更记录：`CHANGELOG.md`；引用：`CITATION.cff`
 
 ## 路线（W1–W12）
 

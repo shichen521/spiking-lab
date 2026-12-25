@@ -1,0 +1,66 @@
+"""Plot benchmark figures (PNG) from the saved JSON results."""
+
+import json
+import sys
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / "benchmarks" / "results"
+OUT = ROOT / "docs" / "images"
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+
+    fi = json.loads((RESULTS / "fi_curve.json").read_text(encoding="utf-8"))
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.5))
+    for ax, name in zip(axes, ("lif", "izhikevich", "hh")):
+        rows = fi[name]
+        ax.plot([r["I"] for r in rows], [r["rate_hz"] for r in rows], marker="o")
+        ax.set_title(f"{name} f-I curve")
+        ax.set_xlabel("I")
+        ax.set_ylabel("rate (Hz)")
+        ax.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(OUT / "fi_curves.png", dpi=130)
+    plt.close(fig)
+
+    stdp = json.loads((RESULTS / "toy_stdp.json").read_text(encoding="utf-8"))
+    trace = stdp["trace"]
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.plot([h["trial"] for h in trace], [h["w"][0] for h in trace],
+            label="preferred synapse")
+    ax.plot([h["trial"] for h in trace], [h["w"][1] for h in trace],
+            label="non-preferred synapse")
+    ax.legend()
+    ax.set_xlabel("trial")
+    ax.set_ylabel("weight")
+    ax.set_title("STDP associative learning")
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(OUT / "stdp_learning.png", dpi=130)
+    plt.close(fig)
+
+    task = json.loads((RESULTS / "toy_task.json").read_text(encoding="utf-8"))
+    h = task["history"]
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.plot([x["trial"] for x in h], [x["w"][0] for x in h], label="synapse 0 (cue A)")
+    ax.plot([x["trial"] for x in h], [x["w"][1] for x in h], label="synapse 1 (cue B)")
+    ax.legend()
+    ax.set_xlabel("trial")
+    ax.set_ylabel("weight")
+    ax.set_title("SNN cue-learning toy task")
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(OUT / "toy_task.png", dpi=130)
+    plt.close(fig)
+
+    print("figures written to", OUT)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
