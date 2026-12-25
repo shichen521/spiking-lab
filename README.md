@@ -11,6 +11,7 @@
 | LIF | 200 ms, I=1.5 nA (20–180 ms) | 5 spikes |
 | Izhikevich | 400 ms, I=10 (20–380 ms) | 9 spikes |
 | HH | 100 ms, I=10 µA/cm² (10–90 ms) | 6 spikes, vmax 40.2 mV |
+| STDP | pre=[10,40] ms, post=[20,50] ms, w0=0.5 | w≈0.5107（LTP，含后续对 LTD） |
 
 ## 目标（12 个月）
 
