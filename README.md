@@ -20,7 +20,7 @@
 - f-I 曲线：`python benchmarks\fi_curve.py` → `benchmarks/results/fi_curve.{md,json}`
 - STDP 关联：`python benchmarks\toy_stdp_learning.py` → `benchmarks/results/toy_stdp.json`
 - SNN 线索学习：`python benchmarks\toy_task.py` → `benchmarks/results/toy_task.json`
-- 基准图：`python benchmarks\plot_results.py` → `docs/images/{fi_curves,stdp_learning,toy_task}.png`
+- 基准图：`python benchmarks\plot_results.py` → `docs/images/{fi_curves,stdp_learning,toy_task,dt_convergence,lif_analytic}.png`
 - 跨模拟器校验（LIF + Izhikevich + HH）：`python benchmarks\compare_brian2_lif.py` → `benchmarks/results/brian2_lif_crosscheck.json`（需 `pip install brian2`；无 brian2 时对应 pytest 自动跳过）
 - 时间步收敛（HH RK4）：`python benchmarks\dt_convergence.py` → `benchmarks/results/dt_convergence.json`
 - LIF 解析 f-I 对照：`python benchmarks\lif_analytic.py` → `benchmarks/results/lif_analytic.json`（解析周期 `T = t_ref + tau_m ln((v_inf-v_reset)/(v_inf-v_th))`，仿真 ISI 相对误差 <1%）
@@ -30,6 +30,8 @@
 ![f-I curves](docs/images/fi_curves.png)
 ![STDP learning](docs/images/stdp_learning.png)
 ![SNN toy task](docs/images/toy_task.png)
+![HH dt convergence](docs/images/dt_convergence.png)
+![LIF analytic f-I](docs/images/lif_analytic.png)
 
 ## 目标（12 个月）
 
@@ -47,7 +49,7 @@ spiking-lab/
 ├─ pyproject.toml
 ├─ verify.ps1                 # 一键校验：pytest
 ├─ src/spiking_lab/           # 包源码（models / stdp / tasks）
-├─ tests/                     # pytest 测试（26 个 + 3 个可选 Brian2 跨校验）
+├─ tests/                     # pytest 测试（34 个，含 3 个可选 Brian2 跨校验 + 6 个 notebook 执行）
 ├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
 ├─ docs/                      # 文章、讲稿
 └─ notebooks/                 # 中文 notebook 01–06
