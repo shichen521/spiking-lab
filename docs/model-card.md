@@ -25,4 +25,4 @@
 
 ## 4. 使用与引用
 - 安装：`pip install -e .`；验证：`powershell -File verify.ps1`；
-- 文档：`README.md`、`docs/article-01-spiking-models.md`、`docs/talk-hh-izhikevich-10min.md`、`docs/talk-hh-izhikevich-10min.md`。
+- 文档：`README.md`、`docs/article-01-spiking-models.md`、`docs/talk-hh-izhikevich-10min.md`、`docs/article-02-brian2-fix-campaign.md`、`notebooks/06-numerical-stability.ipynb`。
