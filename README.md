@@ -64,8 +64,8 @@ python -m build                      # 需要 setuptools + build
 python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 ```
 
-- wheel：`dist/spiking_lab-0.1.0-py3-none-any.whl`（6,275 B，sha256 `6F70C1BE4B693B880386EB56CAA4184C2A9AC6769083AE593D9195F5DF65A3BF`）
-- sdist：`dist/spiking_lab-0.1.0.tar.gz`（9,455 B，sha256 `F257D77A83A0A0DF24F0F7A68A4F2C796EA0D31ED5C84EC1B83B7704FF752AD1`）
+- wheel：`dist/spiking_lab-0.1.0-py3-none-any.whl`（6,493 B，sha256 `EC1431F31994DE5F28778BC3DF8ED38652954E65356A69D8C3EFC40AA04EF037`）
+- sdist：`dist/spiking_lab-0.1.0.tar.gz`（11,650 B，sha256 `DD9376DB163017F524AF19AAB876D63DBE0DD3C2366B78D763A5292ACD498B95`）
 - 发布说明：`docs/release-v0.1.md`；变更记录：`CHANGELOG.md`；引用：`CITATION.cff`
 
 ## 路线（W1–W12）
