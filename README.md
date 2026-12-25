@@ -12,6 +12,13 @@
 | Izhikevich | 400 ms, I=10 (20–380 ms) | 9 spikes |
 | HH | 100 ms, I=10 µA/cm² (10–90 ms) | 6 spikes, vmax 40.2 mV |
 | STDP | pre=[10,40] ms, post=[20,50] ms, w0=0.5 | w≈0.509621（4 对脉冲净 LTP；单对 +10ms → Δw≈+0.00607） |
+| SNN toy task | 2 突触，60 次线索 A+教师配对，线索 B 不配对 | final w=[0.9673, 0.5]；测试 A 发放 [10.0] ms，B 不发放 |
+
+## 基准与玩具任务
+
+- f-I 曲线：`python benchmarks\fi_curve.py` → `benchmarks/results/fi_curve.{md,json}`
+- STDP 关联：`python benchmarks\toy_stdp_learning.py` → `benchmarks/results/toy_stdp.json`
+- SNN 线索学习：`python benchmarks\toy_task.py` → `benchmarks/results/toy_task.json`
 
 ## 目标（12 个月）
 
@@ -29,8 +36,10 @@ spiking-lab/
 ├─ pyproject.toml
 ├─ verify.ps1                 # 一键校验：pytest
 ├─ src/spiking_lab/           # 包源码（占位）
-├─ tests/                     # pytest 测试
-└─ notebooks/                 # 中文 notebook（W1–2 补）
+├─ tests/                     # pytest 测试（24 个）
+├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
+├─ docs/                      # 文章、讲稿
+└─ notebooks/                 # 中文 notebook 01–05
 ```
 
 ## 复现
