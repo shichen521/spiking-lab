@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>从离子通道到脉冲：Hodgkin-Huxley 与 Izhikevich（10 分钟）</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #111c33;
+    --ink: #e8eefc;
+    --muted: #9fb0cf;
+    --accent: #38bdf8;
+    --accent2: #a78bfa;
+    --warn: #fbbf24;
+    --line: rgba(148, 163, 184, 0.25);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .deck { width: min(1120px, 94vw); height: min(680px, 88vh); position: relative; }
+  .slide {
+    position: absolute; inset: 0; padding: 56px 64px; border-radius: 22px;
+    background: linear-gradient(160deg, #111c33, #0b1324);
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+    display: none; flex-direction: column; justify-content: center; gap: 18px;
+    animation: in 0.25s ease-out;
+  }
+  .slide.active { display: flex; }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .kicker { font-size: 14px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-size: clamp(30px, 4vw, 48px); line-height: 1.15; margin: 0; }
+  h2 { font-size: clamp(24px, 3vw, 34px); margin: 0 0 6px; line-height: 1.2; }
+  p, li { font-size: clamp(16px, 1.8vw, 22px); line-height: 1.65; color: var(--ink); }
+  ul { margin: 8px 0 0; padding-left: 1.2em; }
+  li { margin: 8px 0; }
+  .muted { color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 8px; }
+  .card {
+    padding: 20px 22px; border-radius: 16px; background: rgba(15, 23, 42, 0.72);
+    border: 1px solid var(--line);
+  }
+  .card h3 { margin: 0 0 10px; font-size: 20px; color: var(--accent); }
+  code, .eq {
+    font-family: "Cascadia Code", Consolas, monospace; color: #fde68a;
+    background: rgba(0, 0, 0, 0.28); padding: 2px 6px; border-radius: 6px;
+  }
+  .eq { display: inline-block; padding: 6px 10px; margin: 4px 0; }
+  .accent2 { color: var(--accent2); }
+  .fig { font-family: Consolas, monospace; font-size: 15px; color: #cbd5e1; white-space: pre; line-height: 1.35; }
+  .notes { display: none; margin-top: 14px; padding: 12px 16px; border-left: 3px solid var(--warn); background: rgba(251, 191, 36, 0.08); border-radius: 6px; font-size: 15px; color: #e5e7eb; }
+  body.show-notes .notes { display: block; }
+  .bar { position: absolute; left: 0; right: 0; bottom: -46px; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 13px; }
+  .bar button { background: rgba(148, 163, 184, 0.15); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+  .bar button:hover { border-color: var(--accent); }
+  .progress { position: absolute; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.2s; border-radius: 22px 0 0 0; }
+  .tag { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.5); color: var(--accent); font-size: 13px; margin-right: 6px; }
+  body.light { --bg: #f8fafc; --panel: #ffffff; --ink: #0f172a; --muted: #475569; --line: rgba(15, 23, 42, 0.15); }
+  body.light .slide { background: linear-gradient(160deg, #ffffff, #eef4ff); box-shadow: 0 18px 60px rgba(15, 23, 42, 0.12); }
+  body.light .card { background: rgba(255, 255, 255, 0.8); }
+  @media (max-width: 760px) {
+    .slide { padding: 34px 22px; }
+    .grid2 { grid-template-columns: 1fr; }
+    .bar { bottom: -42px; }
+  }
+  @media print {
+    body { display: block; overflow: visible; background: #fff; color: #000; }
+    .deck { width: 100%; height: auto; }
+    .slide { display: flex !important; position: relative; page-break-after: always; box-shadow: none; margin: 0 0 12px; min-height: 60vh; }
+    .bar { display: none; }
+    .notes { display: block; }
+  }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+  <!-- 1 -->
+  <section class="slide active">
+    <div class="progress" style="width:9%"></div>
+    <div class="kicker">Spiking Lab · 10 分钟讲清</div>
+    <h1>从离子通道到脉冲</h1>
+    <p class="muted">Hodgkin–Huxley 与 Izhikevich 两条路线，10 分钟讲清它们是什么、差在哪、怎么验证。</p>
+    <p><span class="tag">HH 1952</span><span class="tag">Izhikevich 2003</span><span class="tag">可复现</span></p>
+    <aside class="notes">开场 20 秒：今天只回答三个问题——模型怎么来、数值怎么算、怎么确认没算错。全部数字来自本仓库，可一条命令复现。</aside>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <div class="progress" style="width:18%"></div>
+    <div class="kicker">问题</div>
+    <h2>神经元为什么能产生脉冲？</h2>
+    <ul>
+      <li>生物路线：膜电位由 Na<sup>+</sup>、K<sup>+</sup> 等<b>离子通道</b>电导控制。</li>
+      <li>计算路线：只保留“阈值—重置—恢复”等最小动力学，换取<b>速度与可扩展性</b>。</li>
+      <li>两条路线都回答：给定电流输入，什么时候放电、以什么频率放电。</li>
+    </ul>
+    <aside class="notes">强调不是“旧 vs 新”，而是精度/生物可解释性与计算效率的取舍。</aside>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <div class="progress" style="width:27%"></div>
+    <div class="kicker">Hodgkin–Huxley</div>
+    <h2>四个变量，描述膜电位与门控</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>方程骨架</h3>
+        <div class="eq">C_m dV/dt = I − g_Na m³h(V−E_Na) − g_K n⁴(V−E_K) − g_L(V−E_L)</div>
+        <p class="muted">m, h, n 各自一阶门控 ODE；参数取经典值 g_Na=120, g_K=36, g_L=0.3。</p>
+      </div>
+      <div class="card">
+        <h3>本仓库实现</h3>
+        <ul>
+          <li>固定步长 RK4，dt=0.01 ms。</li>
+          <li><code>x = t_start + t_end + t</code> 之类语法由 Brian2 交叉验证。</li>
+          <li>100 ms、I=10 时产生 6 次脉冲，峰值 ≈ 40.2 mV。</li>
+        </ul>
+      </div>
+    </div>
+    <aside class="notes">HH 的重点：非线性通道门控产生阈值和不应期；代价是 4 维、参数多、数值上需要更小步长。</aside>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <div class="progress" style="width:36%"></div>
+    <div class="kicker">Izhikevich</div>
+    <h2>两个变量，换来计算效率</h2>
+    <div class="eq">v' = 0.04v² + 5v + 140 − u + I, &nbsp; u' = a(bv − u)</div>
+    <p>脉冲条件 <code>v ≥ 30 mV</code>：重置 <code>v ← c</code>，<code>u ← u + d</code>。</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>经典 tonic spiking 参数</h3>
+        <p><code>a=0.02, b=0.2, c=-65, d=8</code></p>
+      </div>
+      <div class="card">
+        <h3>本仓库验证</h3>
+        <p>400 ms、I=10 时 9 次脉冲；Euler dt=0.1 ms；与 Brian2 逐点对比。</p>
+      </div>
+    </div>
+    <aside class="notes">Izhikevich 不是“简化版 HH”，而是另一套现象学模型；参数空间能产生多种放电模式，本仓库严格验证的是 tonic 与静息两类。</aside>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <div class="progress" style="width:45%"></div>
+    <div class="kicker">对比</div>
+    <h2>怎么选？</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>Hodgkin–Huxley</h3>
+        <ul>
+          <li>4 个状态变量 + 离子通道</li>
+          <li>生物可解释性强</li>
+          <li>需要小 dt；RK4 的 dt 收敛阶接近 4</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Izhikevich</h3>
+        <ul>
+          <li>2 个状态变量</li>
+          <li>计算便宜，参数可表示多种放电模式</li>
+          <li>dt 过大时需监控稳定性</li>
+        </ul>
+      </div>
+    </div>
+    <aside class="notes">一句收束：要机制解释选 HH，要大规划仿真选 Izhikevich；两者都需要数值验证，而不是只看“跑出尖峰”。</aside>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <div class="progress" style="width:55%"></div>
+    <div class="kicker">数值可信度</div>
+    <h2>我们怎么确认“没算错”？</h2>
+    <ul>
+      <li><b>收敛性：</b>HH RK4 的 dt 从 0.05 减到 0.00625 ms，误差从 2.27e-5 降到 8.00e-9 mV，观测阶 3.68 → 3.94（RMSE 大 O 记 4）。</li>
+      <li><b>解析解：</b>LIF 的 f-I 曲线与闭式解比较，ISI 相对误差 &lt; 0.6%。</li>
+      <li><b>交叉验证：</b>与 Brian2 2.11.0 对比，HH 最大膜电位差 8.52e-13 mV，Izhikevich 4.92e-12，LIF 1.35e-13。</li>
+      <li><b>STDP：</b>±10 ms 配对，Δw = +0.00606530 / −0.00636857，与 Brian2 事件驱动规则一致。</li>
+    </ul>
+    <aside class="notes">这里给数字而不是形容词。0.1 ms 的 HH 会发散，这提醒我们：步长是模型的一部分，必须在测试里固定。</aside>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <div class="progress" style="width:64%"></div>
+    <div class="kicker">工程化</div>
+    <h2>可复现的一键验证</h2>
+    <div class="card">
+      <div class="fig">python -m pip install -e ".[notebooks]"
+python benchmarks\compare_brian2_lif.py
+python benchmarks\dt_convergence.py
+powershell -File verify.ps1
+# → SPIKING_LAB_VERIFY: PASS（34 个测试）</div>
+    </div>
+    <p class="muted">固定随机种子、6 个中文 notebook 自动执行、可选依赖（brian2）缺失时对应测试自动 skip。</p>
+    <aside class="notes">诚实说明：Brian2 跨校验只在装有 brian2 的路径运行，其他环境 skip 而不是假通过。</aside>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <div class="progress" style="width:73%"></div>
+    <div class="kicker">和 Brian2 的关系</div>
+    <h2>不只是“用库”：还给 Brian2 修了 27 个本地补丁</h2>
+    <ul>
+      <li>补丁覆盖监视器、状态更新器、单位、模板与文档，每个都带 pytest 回归测试。</li>
+      <li>全部补丁 <code>git apply --check</code> 通过（在 master 与新基线都验证）。</li>
+      <li>目标：把本地可验证的修复变成可提交的上游 PR（当前被本机凭据阻塞）。</li>
+    </ul>
+    <p class="muted">报告位于 <code>docs/九维提升/brian2-修复汇总-20261225.md</code>。</p>
+    <aside class="notes">这部分展示“能读源码、能写回归测试、能对上游做出贡献”的能力，而不是只调用现成模型。</aside>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <div class="progress" style="width:82%"></div>
+    <div class="kicker">下一步</div>
+    <h2>Takeaways</h2>
+    <ul>
+      <li>HH 用离子通道解释“为什么”，Izhikevich 用低维动力学追求“多快”。</li>
+      <li>数值结果必须同时有：固定步长测试、解析解对照、跨模拟器校验。</li>
+      <li>开源贡献的最小闭环是：issue → 复现 → 补丁 → 回归测试 → 上游 PR。</li>
+    </ul>
+    <p class="muted">本讲稿配套：<code>docs/talk-hh-izhikevich-10min.md</code> · 仓库 <code>spiking-lab</code> · 仓库状态见 <code>README.md</code>。</p>
+    <aside class="notes">结束：邀请对方用一条命令复现，并指出当前缺口（公开仓库与上游 PR 待凭据）。</aside>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <div class="progress" style="width:100%"></div>
+    <div class="kicker">Q &amp; A</div>
+    <h1>谢谢 · 欢迎提问</h1>
+    <p class="muted">数字与代码以仓库为准；本演示为离线单文件，可直接投影或打印为 PDF（Ctrl+P）。</p>
+    <aside class="notes">备用问题：1) 为什么 HH 用 RK4 而 Izh 用 Euler？ 2) 同步 spike 时间为什么要对齐步长？ 3) 为什么还要做解析解对照？</aside>
+  </section>
+
+  <div class="bar">
+    <span id="counter">1 / 10</span>
+    <span>
+      <button id="prev" type="button">← 上一页</button>
+      <button id="next" type="button">下一页 →</button>
+      <button id="notes" type="button">N 讲稿</button>
+      <button id="theme" type="button">明/暗</button>
+    </span>
+  </div>
+</div>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  let idx = 0;
+  const counter = document.getElementById('counter');
+  function show(n) {
+    idx = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    counter.textContent = `${idx + 1} / ${slides.length}`;
+    history.replaceState(null, '', `#${idx + 1}`);
+  }
+  document.getElementById('prev').onclick = () => show(idx - 1);
+  document.getElementById('next').onclick = () => show(idx + 1);
+  document.getElementById('notes').onclick = () => document.body.classList.toggle('show-notes');
+  document.getElementById('theme').onclick = () => document.body.classList.toggle('light');
+  addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(idx + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(idx - 1); }
+    if (e.key === 'n' || e.key === 'N') document.body.classList.toggle('show-notes');
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+  const start = Number(location.hash.slice(1));
+  if (Number.isFinite(start) && start > 0) idx = start - 1;
+  show(idx);
+</script>
+</body>
+</html>
