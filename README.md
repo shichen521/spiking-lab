@@ -2,7 +2,7 @@
 
 公开可复现的脉冲神经网络（SNN）建模实验室：**LIF / Izhikevich / HH + STDP**，固定随机种子，中文 notebook + tests + CI + 一键校验。
 
-> 状态：**W1–2 本地完成（2026-12-25）**：6 个中文 notebook + 34 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；仓库公开待 W2。
+> 状态：**W1–2 本地完成（2026-12-25）**：7 个中文 notebook + 39 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；仓库公开待 W2。
 
 ## 快速结果（固定种子/参数，可由 `verify.ps1` 复现）
 
@@ -26,6 +26,7 @@
 - LIF 解析 f-I 对照：`python benchmarks\lif_analytic.py` → `benchmarks/results/lif_analytic.json`（解析周期 `T = t_ref + tau_m ln((v_inf-v_reset)/(v_inf-v_th))`，仿真 ISI 相对误差 <1%）
 
 - 数值稳定性 notebook：`notebooks/06-numerical-stability.ipynb`（LIF 解析 f-I + HH RK4 dt 收敛）
+- 网络 notebook：`notebooks/07-balanced-network.ipynb`（80 兴奋 + 20 抑制 LIF 网络、栅格图、发放率分布、种子复现）
 
 ![f-I curves](docs/images/fi_curves.png)
 ![STDP learning](docs/images/stdp_learning.png)
@@ -48,11 +49,11 @@ spiking-lab/
 ├─ README.md
 ├─ pyproject.toml
 ├─ verify.ps1                 # 一键校验：pytest
-├─ src/spiking_lab/           # 包源码（models / stdp / tasks）
-├─ tests/                     # pytest 测试（34 个，含 3 个可选 Brian2 跨校验 + 6 个 notebook 执行）
+├─ src/spiking_lab/           # 包源码（models / stdp / tasks / network）
+├─ tests/                     # pytest 测试（39 个，含 4 个可选 Brian2 跨校验 + 7 个 notebook 执行）
 ├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
 ├─ docs/                      # 文章、讲稿
-└─ notebooks/                 # 中文 notebook 01–06
+└─ notebooks/                 # 中文 notebook 01–07
 ```
 
 ## 复现
@@ -70,13 +71,13 @@ python -m build                      # 需要 setuptools + build
 python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 ```
 
-- wheel：`dist/spiking_lab-0.1.0-py3-none-any.whl`（6,493 B，sha256 `D5099A6B93E9067439B58D1C00444AD7B1E4FF7C9E24BDA136F984FDB93DADE0`）
-- sdist：`dist/spiking_lab-0.1.0.tar.gz`（38,178 B，sha256 `6501A1390C780F41847517B7BF79A75D42B5D29B5FA9E6B4C69AF9C9A4B19633`；MANIFEST.in 已包含 notebooks/、benchmarks/、tests/、CHANGELOG、CITATION）
+- wheel：`dist/spiking_lab-0.1.0-py3-none-any.whl`（8,139 B，sha256 `7C5CE5635A3D5DB7C8FFDD3A6824C534D53B1EDC4A74F6F58BE309F31FC2629F`）
+- sdist：`dist/spiking_lab-0.1.0.tar.gz`（41,415 B，sha256 `577A20B069C4D6941E09FC3CB7E898BA22BC4E4656BECE71744F041A92DC2362`；MANIFEST.in 已包含 notebooks/、benchmarks/、tests/、CHANGELOG、CITATION）
 - 发布说明：`docs/release-v0.1.md`；变更记录：`CHANGELOG.md`；引用：`CITATION.cff`
 
 ## 路线（W1–W12）
 
-- W1–2：LIF / Izhikevich / HH 三个 notebook + 测试全 PASS + public，D 台账记 3 条（2026-12-25 扩至 6 个 notebook、34 tests）
+- W1–2：LIF / Izhikevich / HH 三个 notebook + 测试全 PASS + public，D 台账记 3 条（2026-12-25 扩至 7 个 notebook、39 tests）
 - W3–4：HH/Izhikevich 10 分钟讲清；第 1 个神经 OSS PR；第 1 篇文章
 - W5–8：基准 + SNN 玩具任务；v0.1 release；≥3 个外部反馈
 - W9–12：gate1 预检；作品集 v1；2027-01-15 前收口 L6 在途 PR
@@ -97,3 +98,4 @@ python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 - 讲稿：`docs/talk-hh-izhikevich-10min.md`
 - 讲稿演示（10 页离线单文件，方向键翻页、N 显示讲稿、可打印为 PDF）：`talk/hh-izhikevich-10min.html`（PDF：`docs/talk-hh-izhikevich-10min.pdf`，10 页）
 - 数值稳定性 notebook：`notebooks/06-numerical-stability.ipynb`
+- 网络 notebook：`notebooks/07-balanced-network.ipynb`

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-26
+
+- Added `spiking_lab.network.simulate_lif_network` (80 excitatory + 20 inhibitory LIF network, seedable connectivity, current-based exponential synapses) with 4 tests (`tests/test_network.py`).
+- Added notebook `07-balanced-network.ipynb` (spike raster, rate distribution, seed reproducibility).
+- Tests: now 39 pytest tests (including 7 notebook executions and 4 optional Brian2 cross-validation tests).
+
 ## 0.1.0 — 2026-12-25
 
 First public-ready release.

@@ -57,12 +57,12 @@
 
 ## 4. 当前阻塞
 
-本机 GitHub 凭据全部失效（`gh_cred.get_token()` 抛出 `RuntimeError: no GitHub token in credential manager`，`gh auth status` 未登录，4 把 SSH key 均 Permission denied），因此 16 个可提交补丁无法 fork/推送/开 PR。
+本机 GitHub 凭据全部失效（`gh_cred.get_token()` 抛出 `RuntimeError: no GitHub token in credential manager`，`gh auth status` 未登录，4 把 SSH key 均 Permission denied），因此 17 个可提交补丁无法 fork/推送/开 PR。
 恢复步骤：
 1. `gh auth login`（把 8 位码贴回来）或把 `~/.ssh/id_ed25519.pub` 加到 GitHub Authentication Keys；
 2. 之后运行 `python tmp/brian2_fix/submit_prs.py --execute` 或按 `docs/九维提升/brian2-PR提交清单-20261225.md` 依次开 PR（注意 28 个中 12 个已有上游 open PR 覆盖，仅作参考不提交）。
 
 ## 5. 下一步
 
-- 凭据恢复后：优先提交 16 个无 open PR 的 issue（#1102/#1087/#559/#994/#589 等）；
-- 本地继续：spiking-lab 的 6 个 notebook、34 个 pytest、解析 f-I、HH dt 收敛、4 路 Brian2 交叉验证、sdist 打包完整性已入本体与测试。
+- 凭据恢复后：优先提交 17 个无 open PR 的 issue（#1102/#1087/#559/#994/#589 等）；
+- 本地继续：spiking-lab 的 7 个 notebook、39 个 pytest、解析 f-I、HH dt 收敛、4 路 Brian2 交叉验证、sdist 打包完整性已入本体与测试。
