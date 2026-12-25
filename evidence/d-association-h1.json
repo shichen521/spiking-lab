@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "owner": "25329",
+  "owner": "shichen521",
   "repo": "spiking-lab",
   "created": "2026-12-25",
   "hypothesis": "H1: 固定种子与显式刺激下，LIF/Izhikevich/HH 复现文献级发放特性（f-I 单调上升、HH 峰值 ~40 mV），STDP 复现时序依赖（前-后配对 LTP、后-前配对 LTD 方向），可作为全脑仿真（WBE）局部神经元节点的可复现保真度基线。",
