@@ -12,11 +12,11 @@
 5. 把 GitHub Actions CI 跑绿（`.github/workflows/ci.yml`）截图/记录 URL 作为外部证据。
 6. `git commit` 更新台账并汇报。
 
-## B. Brian2 27 个补丁开 PR（按优先级）
-1. 优先级：1102（内置 input 遮蔽）→ 1087（PopulationRateMonitor.reinit）→ 766（多个 summed sources）→ 994（t_start/t_end）→ 559（push_spikes profiling）→ 589（get_states 仅返回自有变量）→ 1952/1953/1951/1926/1958/1972/1982/1985/1996/1874/1904/1252/1091/1100/472/1814/1828/1830/1142。
+## B. Brian2 28 个补丁开 PR（16 个无 open PR 可提交）
+1. 可提交的 16 个（无上游 open PR）：#1102/#1087/#559/#994/#589/#472/#1904/#1874/#1252/#1091/#1100/#1830/#1142/#754/#1998/#1984（按正文与汇总表核对；另 12 个已有上游 open PR 覆盖，不要提交）。优先级：1102 → 1087 → 559 → 994 → 589 → 1952 类已覆盖项跳过。
 2. 每个：`gh repo fork brian-team/brian2 --clone=false`；从 `brian2_master` 新建分支 `fix/<id>-<slug>`；`git apply tmp/brian2_fix/0001-issue-<id>-*.patch`；跑定向测试；push；`gh pr create --title ... --body-file docs/九维提升/brian2-pr-bodies/<id>.md`。
-3. 27 个补丁的 `git apply --check` 已在本机全部通过（见 `tmp/brian2_fix/verify_all_patches.py` 输出）；注意 #589 和 #1814 有独立基线目录 `orig589/`、`orig1814/`。
-4. 每个 PR 记录 URL 回填 `docs/九维提升/brian2-PR提交清单-20261225.md` 与 L6 在途 PR 表。
+3. 28 个补丁的 `git apply --check` 已在本机全部通过（见 `tmp/brian2_fix/verify_all_patches.py` 输出；结果存 `tmp/brian2_fix/master_apply_check_28.json`）；注意 #589/#1814/#1828/#1142/#754 有独立基线目录。
+4. 每个 PR 记录 URL 回填 `docs/九维提升/brian2-PR提交清单-20261225.md` 与 L6 在途 PR 表；`submit_prs.py` 已内置 manifest 与 dry-run 校验。
 
 ## C. 恢复后的核验
 - `gh auth status`；`git config --list --show-origin | findstr signing`；`gh_cred` 不再报 no token；
