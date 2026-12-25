@@ -1,0 +1,53 @@
+# spiking-lab
+
+公开可复现的脉冲神经网络（SNN）建模实验室：**LIF / Izhikevich / HH + STDP**，固定随机种子，中文 notebook + tests + CI + 一键校验。
+
+> 状态：**W1–2 本地完成（2026-12-25）**：LIF/Izhikevich/HH 三个中文 notebook + 测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；仓库公开待 W2。
+
+## 快速结果（固定种子/参数，可由 `verify.ps1` 复现）
+
+| 模型 | 驱动 | 结果 |
+|---|---|---|
+| LIF | 200 ms, I=1.5 nA (20–180 ms) | 5 spikes |
+| Izhikevich | 400 ms, I=10 (20–380 ms) | 9 spikes |
+| HH | 100 ms, I=10 µA/cm² (10–90 ms) | 6 spikes, vmax 40.2 mV |
+
+## 目标（12 个月）
+
+- 1 个公开可复现的神经建模套件（本仓库）
+- 1 页作品集
+- ≥3 条外部采用证据（merged PR / issue / 课程采用 / 反馈）
+- 同时 D gate1 ≥ 70
+
+## 目录结构
+
+```
+spiking-lab/
+├─ LICENSE
+├─ README.md
+├─ pyproject.toml
+├─ verify.ps1                 # 一键校验：pytest
+├─ src/spiking_lab/           # 包源码（占位）
+├─ tests/                     # pytest 测试
+└─ notebooks/                 # 中文 notebook（W1–2 补）
+```
+
+## 复现
+
+```powershell
+# 建议在项目目录内，用 Python 3.10+（依赖：numpy、scipy、pytest）
+powershell -NoProfile -ExecutionPolicy Bypass -File projects\spiking-lab\verify.ps1
+```
+
+## 路线（W1–W12）
+
+- W1–2：LIF / Izhikevich / HH 三个 notebook + 测试全 PASS + public，D 台账记 3 条
+- W3–4：HH/Izhikevich 10 分钟讲清；第 1 个神经 OSS PR；第 1 篇文章
+- W5–8：基准 + SNN 玩具任务；v0.1 release；≥3 个外部反馈
+- W9–12：gate1 预检；作品集 v1；2027-01-15 前收口 L6 在途 PR
+
+## 原则
+
+- 固定种子；每个结果附复现命令 + PASS 输出 + 链接（无外链不算进 D 台账）。
+- 只允许 1 个旗舰，直到 gate2 达成。
+- 安全取证/渗透受授权约束；不代审批。
