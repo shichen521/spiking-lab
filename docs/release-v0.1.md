@@ -24,13 +24,13 @@ python -X utf8 benchmarks\toy_task.py
 
 ## 已知限制
 
-- 尚未发布到 GitHub（本地 git 已提交并 tag；推送需要 GitHub 凭据/网络，当前受阻）。
+- 2026-12-26 已推送 GitHub（https://github.com/shichen521/spiking-lab，`main 8971dc2`，tag `v0.1.0`，CI 通过）；GitHub release 待发布。
 - 无真实数据/神经形态数据集基准；W5–8 计划中的 MNIST/DVS 级基准未做。
 - 无 online/三因子可塑性、无 GPU 后端。
 
-## 待对外动作（需授权/网络）
+## 对外动作状态（2026-12-26 12:15）
 
-1. 重建 GitHub 凭据并 `git push` `main` + tag `v0.1.0`；
-2. 在 GitHub 创建 release，附 `dist/` 的 wheel 与 sdist；
-3. 把 commit/release 链接填回 `docs/九维提升/D-证据台账.json`；
+1. ✅ 已推送 GitHub `main` + tag `v0.1.0`（public），CI 两个 run 均 success；
+2. ⏳ 在 GitHub 创建 release，附 `dist/` 的 wheel 与 sdist（待做）；
+3. ✅ 已把链接填回 `docs/九维提升/D-证据台账.json`（gate1 3 行状态 public-ci-green）；
 4. W3–4 提交第 1 个神经 OSS PR。

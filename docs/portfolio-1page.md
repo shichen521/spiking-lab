@@ -27,7 +27,7 @@
 - notebooks：`notebooks/01-lif.ipynb` … `07-balanced-network.ipynb`
 - 基准：`benchmarks/{fi_curve,toy_stdp_learning,toy_task,compare_brian2_lif,dt_convergence,lif_analytic,plot_results}.py` + `benchmarks/results/*.json` + `docs/images/*.png`
 - 文档：`README.md`、`CHANGELOG.md`、`CITATION.cff`、`docs/article-01-spiking-models.md`、`docs/article-02-brian2-fix-campaign.md`、`docs/model-card.md`、`docs/talk-hh-izhikevich-10min.md`、`docs/release-v0.1.md`
-- 本地 git：`main`，tag `v0.1.0`；GitHub 仓库 `https://github.com/shichen521/spiking-lab`（推送待 GitHub 凭据/网络恢复）
+- 本地 git：`main`，tag `v0.1.0`；GitHub 仓库 `https://github.com/shichen521/spiking-lab`（2026-12-26 已推送，CI 通过）
 
 ## 复现
 
@@ -44,6 +44,6 @@ python -X utf8 benchmarks\dt_convergence.py
 
 ## 下一步
 
-1. 凭据/网络恢复后 `git push -u origin main --tags`，发布 GitHub release，把链接填进 `docs/九维提升/D-证据台账.json`；
+1. GitHub 已推送（`main 8971dc2`、tag `v0.1.0`、CI 通过），D 证据台账外链已补齐；后续发布 release 并收集外部反馈；
 2. 挑 snntorch / Brian2 / SpikingJelly / Lava 的 good-first-issue 提第 1 个神经 OSS PR；
 3. 录 10 分钟 HH/Izhikevich 讲清视频，发文章拿外部反馈（目标 ≥1 条）。
