@@ -24,7 +24,7 @@
 - 未实现全量 SNN 训练框架（无 surrogate gradient / GPU）；
 - HH 模型在 I=10 nA 下 dt=0.1 ms 数值溢出，默认 dt=0.01 ms；
 - STDP 仅做单神经元/玩具任务，未做多神经元网络基准；
-- 尚未公开推送（GitHub 凭据阻塞），外部证据为 0。
+- 已于 2026-12-26 公开推送 GitHub（https://github.com/shichen521/spiking-lab，CI 通过）；外部反馈仍待收集。
 
 ## 4. 使用与引用
 - 安装：`pip install -e .`；验证：`powershell -File verify.ps1`；
