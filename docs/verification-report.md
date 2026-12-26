@@ -1,7 +1,7 @@
 # Verification report (2026-12-26)
 
 Environment: Windows, Python 3.14.10; numpy 2.5.4, scipy 1.18.1, matplotlib 3.11.2; optional cross-check dependency brian2 2.11.0.
-Code baseline: `0694860` (AdEx cross-validation); this report is committed in `9dab615`; tag `v0.1.0` points at evidence-binding commit `63a5fac`.
+Code baseline: `0694860` (AdEx cross-validation); this report is committed in `9dab615`; tag `v0.1.0` points at evidence-binding commit `63a5fac`. Remote: https://github.com/shichen521/spiking-lab (main 16a3256, CI green, Release v0.1.0).
 
 ## Commands and results
 
