@@ -2,7 +2,7 @@
 
 公开可复现的脉冲神经网络（SNN）建模实验室：**LIF / Izhikevich / AdEx / HH + STDP**，固定随机种子，中文 notebook + tests + CI + 一键校验。
 
-> 状态：**W1–2 本地完成（2026-12-25）**：9 个中文 notebook + 49 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；GitHub 仓库已公开：https://github.com/shichen521/spiking-lab （CI `51895097543` / `51895097914` 均 success）。
+> 状态：**W1–2 本地完成（2026-12-25）**：9 个中文 notebook + 49 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；GitHub 仓库已公开：https://github.com/shichen521/spiking-lab （CI `51895097543` / `51895097914` 均 success）；Release v0.1.0：https://github.com/shichen521/spiking-lab/releases/tag/v0.1.0 （wheel + sdist 附件）。
 
 ## 快速结果（固定种子/参数，可由 `verify.ps1` 复现）
 
