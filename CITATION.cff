@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "spiking-lab: a reproducible spiking neural network lab"
+version: 0.1.0
+date-released: "2026-12-25"
+license: MIT
+authors:
+  - family-names: chen
+    given-names: shichen
+repository-code: "https://github.com/shichen521/spiking-lab"
+keywords:
+  - spiking neural networks
+  - computational neuroscience
+  - LIF
+  - Izhikevich
+  - Hodgkin-Huxley
+  - STDP

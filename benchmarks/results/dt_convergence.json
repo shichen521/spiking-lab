@@ -1,0 +1,35 @@
+{
+  "model": "hodgkin_huxley",
+  "integrator": "rk4",
+  "duration_ms": 20.0,
+  "i_ext": 10.0,
+  "reference_dt_ms": 0.001,
+  "reference_v_final_mV": -74.62310406619793,
+  "rows": [
+    {
+      "dt_ms": 0.05,
+      "v_final_mV": -74.62312679476231,
+      "abs_error_mV": 2.2728564388785344e-05,
+      "observed_order": null
+    },
+    {
+      "dt_ms": 0.025,
+      "v_final_mV": -74.62310584380725,
+      "abs_error_mV": 1.7776093272914295e-06,
+      "observed_order": 3.676496364713264
+    },
+    {
+      "dt_ms": 0.0125,
+      "v_final_mV": -74.62310418862113,
+      "abs_error_mV": 1.2242320224231662e-07,
+      "observed_order": 3.859989376165782
+    },
+    {
+      "dt_ms": 0.00625,
+      "v_final_mV": -74.62310407419719,
+      "abs_error_mV": 7.999261697477777e-09,
+      "observed_order": 3.935866349636511
+    }
+  ],
+  "expected_order": 4.0
+}

@@ -1,0 +1,83 @@
+"""Cross-checks against an independent simulator (skipped if brian2 absent)."""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+pytest.importorskip("brian2")
+
+from spiking_lab.models import (
+    simulate_adex,
+    simulate_hh,
+    simulate_izhikevich,
+    simulate_lif,
+)
+from spiking_lab.stdp import stdp_pair_change
+
+
+def _load_bench():
+    bench = Path(__file__).resolve().parents[1] / "benchmarks" / "compare_brian2_lif.py"
+    spec = importlib.util.spec_from_file_location("compare_brian2_lif", bench)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_lif_matches_brian2_euler():
+    mod = _load_bench()
+    n, dt, i_na = 2000, 0.1, 1.5
+    ours = simulate_lif(np.full(n, i_na), dt=dt)
+    v_ref, spikes_ref = mod.brian2_lif(n=n, dt_ms=dt, i_na=i_na)
+
+    assert np.max(np.abs(np.asarray(ours["v"]) - v_ref)) < 1e-9
+    assert len(ours["spike_times"]) == len(spikes_ref) == 7
+    assert np.max(np.abs(ours["spike_times"] - spikes_ref)) < 1e-9
+
+
+def test_izhikevich_matches_brian2_euler():
+    mod = _load_bench()
+    n, dt, i_value = 4000, 0.1, 10.0
+    ours = simulate_izhikevich(np.full(n, i_value), dt=dt)
+    v_ref, u_ref, spikes_ref = mod.brian2_izhikevich(n=n, dt_ms=dt, i_value=i_value)
+
+    assert np.max(np.abs(np.asarray(ours["v"]) - v_ref)) < 1e-9
+    assert np.max(np.abs(np.asarray(ours["u"]) - u_ref)) < 1e-9
+    assert len(ours["spike_times"]) == len(spikes_ref) == 10
+    assert np.max(np.abs(ours["spike_times"] - spikes_ref)) < 1e-9
+
+
+def test_hh_matches_brian2_rk4():
+    mod = _load_bench()
+    n, dt, i_ext = 10000, 0.01, 10.0
+    ours = simulate_hh(np.full(n, i_ext), dt=dt)
+    v_ref, spikes_ref = mod.brian2_hh(n_neurons=n, dt_ms=dt, i_ext=i_ext)
+
+    assert np.max(np.abs(np.asarray(ours["v"]) - v_ref)) < 1e-9
+    assert len(ours["spike_times"]) == len(spikes_ref) == 7
+    assert np.max(np.abs(ours["spike_times"] - spikes_ref)) < 1e-9
+
+
+def test_adex_matches_brian2_euler():
+    mod = _load_bench()
+    n_neurons, dt_ms, current_pA = 5000, 0.1, 700.0
+    ours = simulate_adex(np.full(n_neurons, current_pA), dt=dt_ms)
+    v_ref, w_ref, spikes_ref = mod.brian2_adex(
+        n_neurons=n_neurons, dt_ms=dt_ms, current_pA=current_pA
+    )
+
+    assert np.max(np.abs(np.asarray(ours["v"]) - v_ref)) < 1e-9
+    assert np.max(np.abs(np.asarray(ours["w"]) - w_ref)) < 1e-9
+    assert len(ours["spike_times"]) == len(spikes_ref) == 5
+    assert np.max(np.abs(ours["spike_times"] - spikes_ref)) < 1e-9
+
+
+def test_stdp_pair_matches_brian2():
+    mod = _load_bench()
+    for dt_ms in (10.0, -10.0):
+        ours = 0.5 + stdp_pair_change(dt_ms)
+        ref = mod.brian2_stdp_pair(dt_ms)
+        assert abs(ours - ref) < 1e-9

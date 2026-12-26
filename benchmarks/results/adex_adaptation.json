@@ -1,0 +1,100 @@
+{
+  "model": "AdEx",
+  "duration_ms": 1000.0,
+  "dt_ms": 0.1,
+  "b_adapt_pA": 80.5,
+  "parameters": {
+    "C_pF": 281.0,
+    "g_L_nS": 30.0,
+    "E_L_mV": -70.6,
+    "V_T_mV": -50.4,
+    "delta_T_mV": 2.0,
+    "tau_w_ms": 144.0,
+    "a_nS": 4.0,
+    "V_reset_mV": -70.6,
+    "V_peak_mV": 0.0,
+    "t_ref_ms": 2.0
+  },
+  "rows": [
+    {
+      "I_pA": 0,
+      "spikes_no_adapt": 0,
+      "spikes_adapt": 0,
+      "rate_hz_no_adapt": 0.0,
+      "rate_hz_adapt": 0.0,
+      "max_w_adapt_pA": 0.0
+    },
+    {
+      "I_pA": 100,
+      "spikes_no_adapt": 0,
+      "spikes_adapt": 0,
+      "rate_hz_no_adapt": 0.0,
+      "rate_hz_adapt": 0.0,
+      "max_w_adapt_pA": 11.761
+    },
+    {
+      "I_pA": 200,
+      "spikes_no_adapt": 0,
+      "spikes_adapt": 0,
+      "rate_hz_no_adapt": 0.0,
+      "rate_hz_adapt": 0.0,
+      "max_w_adapt_pA": 23.526
+    },
+    {
+      "I_pA": 300,
+      "spikes_no_adapt": 0,
+      "spikes_adapt": 0,
+      "rate_hz_no_adapt": 0.0,
+      "rate_hz_adapt": 0.0,
+      "max_w_adapt_pA": 35.305
+    },
+    {
+      "I_pA": 400,
+      "spikes_no_adapt": 0,
+      "spikes_adapt": 0,
+      "rate_hz_no_adapt": 0.0,
+      "rate_hz_adapt": 0.0,
+      "max_w_adapt_pA": 47.146
+    },
+    {
+      "I_pA": 500,
+      "spikes_no_adapt": 0,
+      "spikes_adapt": 0,
+      "rate_hz_no_adapt": 0.0,
+      "rate_hz_adapt": 0.0,
+      "max_w_adapt_pA": 59.283
+    },
+    {
+      "I_pA": 600,
+      "spikes_no_adapt": 2,
+      "spikes_adapt": 1,
+      "rate_hz_no_adapt": 2.0,
+      "rate_hz_adapt": 1.0,
+      "max_w_adapt_pA": 101.184
+    },
+    {
+      "I_pA": 700,
+      "spikes_no_adapt": 30,
+      "spikes_adapt": 9,
+      "rate_hz_no_adapt": 30.0,
+      "rate_hz_adapt": 9.0,
+      "max_w_adapt_pA": 210.63
+    },
+    {
+      "I_pA": 800,
+      "spikes_no_adapt": 44,
+      "spikes_adapt": 17,
+      "rate_hz_no_adapt": 44.0,
+      "rate_hz_adapt": 17.0,
+      "max_w_adapt_pA": 285.364
+    },
+    {
+      "I_pA": 900,
+      "spikes_no_adapt": 56,
+      "spikes_adapt": 24,
+      "rate_hz_no_adapt": 56.0,
+      "rate_hz_adapt": 24.0,
+      "max_w_adapt_pA": 355.655
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "model": "lif",
+  "params": {
+    "dt": 0.1,
+    "tau_m": 20.0,
+    "v_rest": -65.0,
+    "v_reset": -70.0,
+    "v_th": -55.0,
+    "r_m": 10.0,
+    "t_ref": 2.0
+  },
+  "currents": [
+    1.2,
+    1.4,
+    1.6,
+    1.8,
+    2.0
+  ],
+  "duration_ms": 5000.0,
+  "rows": [
+    {
+      "I": 1.2,
+      "spikes": 112,
+      "mean_isi_ms": 44.6,
+      "analytic_period_ms": 44.80132326992542,
+      "rel_error": 0.00449369025804118,
+      "rate_hz": 22.42152466367713,
+      "analytic_rate_hz": 22.32076927672553
+    },
+    {
+      "I": 1.4,
+      "spikes": 151,
+      "mean_isi_ms": 33.0,
+      "analytic_period_ms": 33.162892360931,
+      "rel_error": 0.004911886428908082,
+      "rate_hz": 30.303030303030305,
+      "analytic_rate_hz": 30.15418525973006
+    },
+    {
+      "I": 1.6,
+      "spikes": 186,
+      "mean_isi_ms": 26.9,
+      "analytic_period_ms": 27.05525936990736,
+      "rel_error": 0.005738602161768674,
+      "rate_hz": 37.17472118959108,
+      "analytic_rate_hz": 36.96139025420935
+    },
+    {
+      "I": 1.8,
+      "spikes": 217,
+      "mean_isi_ms": 23.0,
+      "analytic_period_ms": 23.121053484986273,
+      "rel_error": 0.005235638811392382,
+      "rate_hz": 43.47826086956522,
+      "analytic_rate_hz": 43.25062439950468
+    },
+    {
+      "I": 2.0,
+      "spikes": 247,
+      "mean_isi_ms": 20.2,
+      "analytic_period_ms": 20.325814637483102,
+      "rel_error": 0.006189893971141822,
+      "rate_hz": 49.504950495049506,
+      "analytic_rate_hz": 49.19852010043853
+    }
+  ]
+}

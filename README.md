@@ -1,0 +1,106 @@
+# spiking-lab
+
+公开可复现的脉冲神经网络（SNN）建模实验室：**LIF / Izhikevich / AdEx / HH + STDP**，固定随机种子，中文 notebook + tests + CI + 一键校验。
+
+> 状态：**W1–2 本地完成（2026-12-25）**：9 个中文 notebook + 49 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；仓库公开待 W2。
+
+## 快速结果（固定种子/参数，可由 `verify.ps1` 复现）
+
+| 模型 | 驱动 | 结果 |
+|---|---|---|
+| LIF | 200 ms, I=1.5 nA (20–180 ms) | 5 spikes |
+| Izhikevich | 400 ms, I=10 (20–380 ms) | 9 spikes |
+| AdEx | 1000 ms, I=700 pA, b=0 / b=80.5 pA | 30 spikes / 9 spikes（适应；首次 24.8 ms） |
+| HH | 100 ms, I=10 µA/cm² (10–90 ms) | 6 spikes, vmax 40.2 mV |
+| STDP | pre=[10,40] ms, post=[20,50] ms, w0=0.5 | w≈0.509621（4 对脉冲净 LTP；单对 +10ms → Δw≈+0.00607） |
+| SNN toy task | 2 突触，60 次线索 A+教师配对，线索 B 不配对 | final w=[0.9673, 0.5]；测试 A 发放 [10.0] ms，B 不发放 |
+| 跨模拟器校验 | LIF (200 ms, I=1.5 nA) + Izhikevich (400 ms, I=10) + HH (100 ms, I=10) + AdEx (500 ms, I=700 pA)，dt=0.1/0.01 ms, Euler/RK4 | 与 Brian2 2.11.0 轨迹最大差：LIF 1.35e-13 mV、Izhikevich 4.92e-12、HH 8.52e-13、AdEx v 2.77e-10 / w 1.02e-12；发放 7/7、10/10、7/7、5/5，时间戳完全一致 |
+
+## 基准与玩具任务
+
+- f-I 曲线：`python benchmarks\fi_curve.py` → `benchmarks/results/fi_curve.{md,json}`
+- STDP 关联：`python benchmarks\toy_stdp_learning.py` → `benchmarks/results/toy_stdp.json`
+- SNN 线索学习：`python benchmarks\toy_task.py` → `benchmarks/results/toy_task.json`
+- 基准图：`python benchmarks\plot_results.py` → `docs/images/{fi_curves,stdp_learning,toy_task,dt_convergence,lif_analytic}.png`
+- 跨模拟器校验（LIF + Izhikevich + HH + AdEx + STDP）：`python benchmarks\compare_brian2_lif.py` → `benchmarks/results/brian2_lif_crosscheck.json`（需 `pip install brian2`；无 brian2 时对应 pytest 自动跳过）
+- 时间步收敛（HH RK4）：`python benchmarks\dt_convergence.py` → `benchmarks/results/dt_convergence.json`
+- AdEx 适应：`python benchmarks\adex_adaptation.py` → `benchmarks/results/adex_adaptation.{md,json}`（I=0–900 pA，b=0 vs b=80.5 pA）
+- LIF 解析 f-I 对照：`python benchmarks\lif_analytic.py` → `benchmarks/results/lif_analytic.json`（解析周期 `T = t_ref + tau_m ln((v_inf-v_reset)/(v_inf-v_th))`，仿真 ISI 相对误差 <1%）
+
+- 数值稳定性 notebook：`notebooks/06-numerical-stability.ipynb`（LIF 解析 f-I + HH RK4 dt 收敛）
+- 网络 notebook：`notebooks/07-balanced-network.ipynb`（80 兴奋 + 20 抑制 LIF 网络、栅格图、发放率分布、种子复现）
+- 网络统计 notebook：`notebooks/08-network-statistics.ipynb`（群体发放率直方图、Fano 因子、ISI CV，全部由 `spiking_lab.analysis` 计算）
+- AdEx notebook：`notebooks/09-adex.ipynb`（指数膜电位 + 自适应电流 w；b=0 持续发放 30 次 vs b=80.5 pA 适应后 9 次）
+
+![f-I curves](docs/images/fi_curves.png)
+![STDP learning](docs/images/stdp_learning.png)
+![SNN toy task](docs/images/toy_task.png)
+![HH dt convergence](docs/images/dt_convergence.png)
+![LIF analytic f-I](docs/images/lif_analytic.png)
+![AdEx adaptation](docs/images/adex_adaptation.png)
+
+## 目标（12 个月）
+
+- 1 个公开可复现的神经建模套件（本仓库）
+- 1 页作品集
+- ≥3 条外部采用证据（merged PR / issue / 课程采用 / 反馈）
+- 同时 D gate1 ≥ 70
+
+## 目录结构
+
+```
+spiking-lab/
+├─ LICENSE
+├─ README.md
+├─ pyproject.toml
+├─ verify.ps1                 # 一键校验：pytest
+├─ src/spiking_lab/           # 包源码（models / stdp / tasks / network / analysis）
+├─ tests/                     # pytest 测试（49 个，含 5 个可选 Brian2 跨校验 + 9 个 notebook 执行）
+├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
+├─ docs/                      # 文章、讲稿
+└─ notebooks/                 # 中文 notebook 01–09
+```
+
+## 复现
+
+```powershell
+# 建议在项目目录内，用 Python 3.10+（依赖：numpy、scipy、pytest）
+powershell -NoProfile -ExecutionPolicy Bypass -File projects\spiking-lab\verify.ps1
+```
+
+## 安装与发布（v0.1.0 本地产物）
+
+```powershell
+cd projects\spiking-lab
+python -m build                      # 需要 setuptools + build
+python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
+```
+
+- wheel：`dist/spiking_lab-0.1.0-py3-none-any.whl`（9,816 B，sha256 `44bb88880853045b0609805f5762da284cb2c2a6d9b6680affb1260fa69a8dac`）
+- sdist：`dist/spiking_lab-0.1.0.tar.gz`（48,760 B，sha256 `aac472ed1f08ad493d453eab9c1bfbfeeb6825aa59b171e9acab8c16a720885d`；MANIFEST.in 已包含 notebooks/、benchmarks/、tests/、CHANGELOG、CITATION）
+- 发布说明：`docs/release-v0.1.md`；变更记录：`CHANGELOG.md`；引用：`CITATION.cff`
+
+## 路线（W1–W12）
+
+- W1–2：LIF / Izhikevich / HH 三个 notebook + 测试全 PASS + public，D 台账记 3 条（2026-12-26 扩至 9 个 notebook、49 tests）
+- W3–4：HH/Izhikevich 10 分钟讲清；第 1 个神经 OSS PR；第 1 篇文章
+- W5–8：基准 + SNN 玩具任务；v0.1 release；≥3 个外部反馈
+- W9–12：gate1 预检；作品集 v1；2027-01-15 前收口 L6 在途 PR
+
+## D 关联（gate1 口径）
+
+- **假设 H1**：固定种子与显式刺激下，LIF/Izhikevich/HH 复现文献级发放特性（f-I 单调上升、HH 动作电位峰值 ~40 mV），STDP 复现时序依赖（前-后配对 LTP、后-前配对 LTD 方向），可作为全脑仿真（WBE）局部神经元节点的可复现保真度基线。
+- **结果（本地，可复现）**：f-I 曲线（`benchmarks/results/fi_curve.json`）中 LIF 在 I=0→2 nA 发放率由 0 升至 46 Hz、Izhikevich 由 0 升至 44 Hz、HH 由 0 升至 80 Hz；HH vmax=40.2 mV；STDP 单对 +10 ms → Δw≈+0.00607（LTP）；SNN 玩具任务线索 A+教师配对后 w_A 0.5→0.9673、线索 B 保持 0.5（测试 A 发放、B 不发放）。跨模拟器校验（`benchmarks/results/brian2_lif_crosscheck.json`）与 Brian2 2.11.0：LIF Euler 最大差 1.35e-13 mV（7/7 发放时间戳一致），Izhikevich v/u 最大差 4.92e-12 / 1.07e-14（10/10），HH RK4 最大差 8.52e-13 mV（7/7），AdEx Euler 最大差 v 2.77e-10 / w 1.02e-12（5/5）；STDP 单对 +10 ms/−10 ms 权重变化与 Brian2 event-driven 规则一致（Δw=+0.0060653 / −0.0063686，差 <1e-9）；HH RK4 在 I=10、20 ms 下 dt 从 0.05 减到 0.00625 ms，终值误差 2.27e-5→8.00e-9 mV，观测收敛阶 3.68/3.86/3.94（四阶），dt=0.1 ms 溢出。 LIF 解析 f-I：I=1.2–2.0 nA 仿真 ISI 与闭式解相对误差 <1%（0.5–0.6%），阈值以下（I≤1.0）不发放。结论：H1 在本地数据上成立（尚缺外链与外部采用证据）。
+
+## 原则
+
+- 固定种子；每个结果附复现命令 + PASS 输出 + 链接（无外链不算进 D 台账）。
+- 只允许 1 个旗舰，直到 gate2 达成。
+- 安全取证/渗透受授权约束；不代审批。
+
+- 模型卡：`docs/model-card.md`
+- 文章：`docs/article-01-spiking-models.md`、`docs/article-02-brian2-fix-campaign.md`
+- 讲稿：`docs/talk-hh-izhikevich-10min.md`
+- 讲稿演示（10 页离线单文件，方向键翻页、N 显示讲稿、可打印为 PDF）：`talk/hh-izhikevich-10min.html`（PDF：`docs/talk-hh-izhikevich-10min.pdf`，10 页）
+- 数值稳定性 notebook：`notebooks/06-numerical-stability.ipynb`
+- 网络 notebook：`notebooks/07-balanced-network.ipynb`

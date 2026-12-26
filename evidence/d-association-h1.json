@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "owner": "shichen521",
+  "repo": "spiking-lab",
+  "created": "2026-12-25",
+  "hypothesis": "H1: 固定种子与显式刺激下，LIF/Izhikevich/HH 复现文献级发放特性（f-I 单调上升、HH 峰值 ~40 mV），STDP 复现时序依赖（前-后配对 LTP、后-前配对 LTD 方向），可作为全脑仿真（WBE）局部神经元节点的可复现保真度基线。",
+  "result": {
+    "id": "D-20261225-04",
+    "date": "2026-12-25",
+    "claim": "spiking-lab 的 4 个模型/学习任务在固定种子下给出一致的文献级定性行为，并作为 WBE 局部节点保真度基线",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File projects\\spiking-lab\\verify.ps1",
+    "seed": 42,
+    "expected": "LIF/Izhikevich/HH 发放率随 I 单调上升（I=0→最大 I 由 0 Hz 起）；HH vmax≈40 mV；pre-before-post STDP Δw>0；线索 A 配对后 w_A>0.5 且线索 B 不发放",
+    "actual": "fi_curve.json: LIF 0→46 Hz (I=0→2), Izhikevich 0→44 Hz (I=0→20), HH 0→80 Hz (I=0→20); HH vmax=40.2 mV; toy_stdp Δw=[+0.30327, -0.00962] over 50 trials; toy_task w=[0.96728, 0.5], cue_a_spikes=[10.0] ms, cue_b_spikes=[]; LIF network (80 exc + 20 inh, seed 0) 613 spikes (exc 486, inh 127), exc rate 20.25 Hz, inh rate 21.17 Hz; inhibitory weights negative after sign fix; network statistics notebook 08: 613 spikes, exc 20.25 Hz, inh 21.17 Hz, mean Fano (10 ms bins) 0.796, mean ISI CV 0.053; analysis module 4 tests; AdEx (C=281 pF, g_L=30 nS) 700 pA 1000 ms: b=0 30 spikes vs b=80.5 pA 9 spikes (first spike 24.8 ms), max w=210.6 pA; 49 tests total, 9 notebooks; AdEx adaptation benchmark (1000 ms, I=0..900 pA): threshold ~600 pA; at 700 pA b=0 gives 30 spikes vs b=80.5 pA 9 spikes; plot docs/images/adex_adaptation.png; AdEx cross-validation: max|dv|=2.77e-10 mV, max|dw|=1.02e-12 pA, 5/5 spikes match",
+    "output_path": "projects/spiking-lab/benchmarks/results/",
+    "commit": "0694860",
+    "link": "",
+    "gate": "gate1",
+    "d_link": "WBE 局部节点保真度与可复现性基线；同一套指标可在后续网络级仿真复用",
+    "verified_by": "self",
+    "tag": "v0.1.0",
+    "wheel_sha256": "44bb88880853045b0609805f5762da284cb2c2a6d9b6680affb1260fa69a8dac",
+    "wheel_bytes": 9816,
+    "sdist_sha256": "aac472ed1f08ad493d453eab9c1bfbfeeb6825aa59b171e9acab8c16a720885d",
+    "sdist_bytes": 48760
+  },
+  "status": "local-pass-pending-external-link",
+  "note": "缺公开链接前不计入 D gate1 正式证据；仓库 push/公开与录屏需用户授权（本机 GitHub 凭据 2026-12-25 失效）。",
+  "cross_validation": {
+    "brian2_version": "2.11.0",
+    "command": "python benchmarks/compare_brian2_lif.py",
+    "output_path": "benchmarks/results/brian2_lif_crosscheck.json",
+    "lif_max_abs_v_diff_mV": 1.3500311979441904e-13,
+    "lif_spike_times_match": true,
+    "lif_spike_count": 7,
+    "izhikevich_max_abs_v_diff": 4.924061158817494e-12,
+    "izhikevich_max_abs_u_diff": 1.0658141036401503e-14,
+    "izhikevich_spike_times_match": true,
+    "izhikevich_spike_count": 10,
+    "dt_ms": 0.1,
+    "status": "local-pass",
+    "hodgkin_huxley_dt_ms": 0.01,
+    "hodgkin_huxley_max_abs_v_diff": 8.522071937022702e-13,
+    "hodgkin_huxley_spike_times_match": true,
+    "hodgkin_huxley_spike_count": 7,
+    "integrators": "LIF/Izhikevich/AdEx Euler, HH RK4",
+    "stdp_match": true,
+    "stdp_results": {
+      "10.0": {
+        "ours": 0.5060653065971263,
+        "brian2": 0.5060653065971263,
+        "abs_diff": 0.0
+      },
+      "-10.0": {
+        "ours": 0.49363142807301735,
+        "brian2": 0.49363142807301735,
+        "abs_diff": 0.0
+      }
+    },
+    "adex_I_pA": 700.0,
+    "adex_n_samples": 5000,
+    "adex_max_abs_v_diff": 2.772502227799123e-10,
+    "adex_max_abs_w_diff": 1.0231815394945443e-12,
+    "adex_spike_times_match": true,
+    "adex_spike_count": 5
+  }
+}

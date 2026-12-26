@@ -1,0 +1,35 @@
+# Changelog
+
+## Unreleased — 2026-12-26
+
+- Added `spiking_lab.network.simulate_lif_network` (80 excitatory + 20 inhibitory LIF network, seedable connectivity, current-based exponential synapses) with 4 tests (`tests/test_network.py`).
+- Added notebook `07-balanced-network.ipynb` (spike raster, rate distribution, seed reproducibility).
+- Fixed: inhibitory connections in `simulate_lif_network` now subtract current (`weight_inh` is a magnitude); previously the positive weight was added.
+- Added `spiking_lab.analysis` (spike counts, firing rates, ISI CV, windowed Fano factor, population rate histogram) with 4 tests (`tests/test_analysis.py`).
+- Added notebook `08-network-statistics.ipynb` (population rate histogram, Fano factor and ISI CV of the 80+20 LIF network).
+- Added `spiking_lab.models.simulate_adex` (adaptive exponential integrate-and-fire, Euler; 3 tests in `tests/test_adex.py`).
+- Added notebook `09-adex.ipynb` (adaptation current reduces 700 pA firing from 30 to 9 spikes in 1000 ms).
+- Tests: now 49 pytest tests (including 9 notebook executions and 5 optional Brian2 cross-validation tests); the Brian2 cross-validation now covers AdEx as well.
+
+## 0.1.0 — 2026-12-25
+
+First public-ready release.
+
+- Models: LIF, Izhikevich, Hodgkin–Huxley (fixed-step RK4), deterministic and seedable.
+- Learning: pairwise STDP and vector/synapse-like `simulate_stdp_synapses`.
+- Notebooks: 01 LIF, 02 Izhikevich, 03 HH, 04 STDP, 05 SNN associative cue-learning toy task.
+- Benchmarks: f-I curves (LIF / Izhikevich / HH), 50-trial STDP associative learning,
+  60-trial SNN cue-learning task (cue A fires, cue B silent).
+- Numerical stability: HH RK4 dt-convergence benchmark (`benchmarks/dt_convergence.py`,
+  observed orders 3.68/3.86/3.94, dt=0.1 ms diverges).
+- Analytic validation: LIF f-I inter-spike intervals match the closed-form
+  `T(I)` within 1% (I=1.2–2.0 nA); silent at or below rheobase.
+- Tests: 34 pytest tests, including execution of all notebook code cells and golden-value assertions for benchmark JSON; `verify.ps1`. Adds an optional cross-simulator check against Brian2 (LIF/Izhikevich/HH/STDP; skipped when Brian2 is not installed).
+- Cross-validation: `benchmarks/compare_brian2_lif.py` matches Brian2 2.11.0: LIF Euler (max |Δv|=1.35e-13 mV, 7/7 spike timestamps, dt=0.1 ms), Izhikevich Euler (max |Δv|=4.92e-12, max |Δu|=1.07e-14, 10/10, dt=0.1 ms), HH RK4 (max |Δv|=8.52e-13 mV, 7/7, dt=0.01 ms).
+- Docs: first article (spiking models) and a 10-minute HH/Izhikevich talk script.
+- CI: GitHub Actions workflow for pytest + verify.ps1.
+
+- Added notebook `06-numerical-stability` (LIF analytic f-I + HH RK4 dt-convergence).
+- Fixed `benchmarks/compare_brian2_lif.py` to add `src/` to `sys.path`, so it runs from a fresh checkout without installing the package.
+- Regenerated f-I curves after the cross-validation alignment (LIF at I=2.0 nA now fires 23 spikes / 46 Hz; golden test updated).
+- Added STDP cross-validation against Brian2 (event-driven `on_pre`/`on_post`; Δw matches at +10/-10 ms).
