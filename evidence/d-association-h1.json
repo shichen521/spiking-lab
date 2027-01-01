@@ -78,6 +78,24 @@
       "max_abs_spike_time_diff_ms": 5.684341886080802e-14,
       "tau_syn_eff_ms": 5.050166665555554,
       "commit": "060d406"
+    },
+    "network_statistics": {
+      "status": "local-pass",
+      "brian2_version": "2.11.0",
+      "command": "py -3 benchmarks/compare_brian2_network_stats.py",
+      "output_path": "benchmarks/results/brian2_network_stats_crosscheck.json",
+      "bin_ms": 10.0,
+      "population_mean_rate_hz": 20.433333333333334,
+      "population_rate_histogram_bins": 30,
+      "population_rate_histogram_max_abs_diff_hz": 0.0,
+      "fano_mean": 0.7956666666666666,
+      "fano_neurons_with_spikes": 100,
+      "fano_max_abs_diff": 0.0,
+      "isi_cv_mean": 0.053207369250528706,
+      "isi_cv_neurons_ge3_spikes": 99,
+      "isi_cv_max_abs_diff": 6.38378239159465e-16,
+      "tolerance": 1e-09,
+      "passed": true
     }
   }
 }

@@ -100,3 +100,45 @@ def test_lif_network_matches_brian2_euler():
     assert np.max(np.abs(t_ours - t_ref)) < 1e-9
     expected_counts = np.bincount(n_ref, minlength=ours["counts"].size)
     assert np.array_equal(ours["counts"], expected_counts)
+
+
+def test_lif_network_statistics_match_brian2():
+    benchmarks = Path(__file__).resolve().parents[1] / "benchmarks"
+
+    def _load(path, name):
+        spec = importlib.util.spec_from_file_location(name, path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    net = _load(benchmarks / "compare_brian2_network.py", "compare_brian2_network_stats_net")
+    stats = _load(
+        benchmarks / "compare_brian2_network_stats.py",
+        "compare_brian2_network_stats_bench",
+    )
+
+    params = dict(net.NETWORK_KW, n_exc=40, n_inh=10, duration=200.0)
+    ours = simulate_lif_network(**params)
+    t_ref, n_ref = net.brian2_lif_network(ours["weights"], params)
+    t_ours, n_ours = net._sorted_spikes(ours["spike_times"], ours["spike_neurons"])
+    n_total = ours["counts"].size
+
+    s_ours = stats.compute_summary_stats(
+        t_ours, n_ours, n_total, params["duration"], bin_ms=10.0
+    )
+    s_ref = stats.compute_summary_stats(
+        t_ref, n_ref, n_total, params["duration"], bin_ms=10.0
+    )
+    comparison = stats.compare_summary_stats(s_ours, s_ref)
+    assert comparison["passed"] is True
+    assert s_ours["mean_rate_hz"] > 0
+    assert np.all(np.isfinite(s_ours["rate_hist_hz"]))
+    assert np.any(np.isfinite(s_ours["fano"]))
+    assert np.any(np.isfinite(s_ours["cv"]))
+
+    # The comparator must reject a perturbed histogram (guards against a
+    # vacuous pass when both simulators produce the same input).
+    s_bad = dict(s_ref)
+    s_bad["rate_hist_hz"] = s_ref["rate_hist_hz"].copy()
+    s_bad["rate_hist_hz"][0] += 1.0
+    assert stats.compare_summary_stats(s_ours, s_bad)["passed"] is False

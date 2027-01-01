@@ -9,14 +9,15 @@
 - 玩具任务：单神经元关联任务（cue A 后奖励），验证 STDP 可塑权重。
 
 ## 2. 可复现性与验证
-- 固定随机种子；notebook 代码单元格由 pytest 执行（9 个 notebook）；测试 51 passed（2027-01-01 更新）。
+- 固定随机种子；notebook 代码单元格由 pytest 执行（9 个 notebook）；测试 52 passed（2027-01-01 更新）。
 - 与 Brian2 2.11.0 交叉验证：
   - LIF 轨迹 max |Δv| = 1.35e-13 mV，脉冲数一致（7/7）；
   - Izhikevich max |Δv| = 4.92e-12 mV、max |Δu| = 1.07e-14，脉冲数一致（10/10）；
   - HH max |Δv| = 8.52e-13 mV，脉冲数一致（7/7，Brian2 无复位仅取上升沿）；
   - AdEx max |Δv| = 2.77e-10 mV，max |Δw| = 1.02e-12 pA，脉冲数一致（5/5）；
   - STDP 单对 +10/−10 ms 与 Brian2 一致（Δw=+0.0060653 / −0.0063686）；
-  - 网络级（2027-01-01 新增）：80E+20I LIF 网络（300 ms, seed 0）613/613 发放逐神经元时间戳一致，最大差 5.68e-14 ms，逐神经元计数一致。
+  - 网络级（2027-01-01 新增）：80E+20I LIF 网络（300 ms, seed 0）613/613 发放逐神经元时间戳一致，最大差 5.68e-14 ms，逐神经元计数一致；
+  - 网络统计指标（2027-01-01 新增，`benchmarks/compare_brian2_network_stats.py`）：同一网络 10 ms 分箱，平均发放率 20.4333 Hz、30 箱群体率直方图、逐神经元 Fano（均值 0.7957）、逐神经元 ISI CV（99 个 ≥3 发放神经元，均值 0.0532）；两端最大绝对差：平均率/直方图/Fano 为 0，ISI CV 为 6.38e-16（阈值 1e-9）。
 - 解析与收敛：
   - LIF f-I 相对误差 <1%（`benchmarks/results/lif_analytic.json`）；
   - HH RK4 dt 减半误差 2.27e-5 → 8.00e-9 mV，观测阶 3.68/3.86/3.94（`benchmarks/results/dt_convergence.json`）。

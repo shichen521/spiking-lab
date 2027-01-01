@@ -2,7 +2,7 @@
 
 公开可复现的脉冲神经网络（SNN）建模实验室：**LIF / Izhikevich / AdEx / HH + STDP**，固定随机种子，中文 notebook + tests + CI + 一键校验。
 
-> 状态：**W1–2 本地完成（2026-12-25）**；**2027-01-01 增补网络级 Brian2 跨模拟器校验（51 tests）**：9 个中文 notebook + 51 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；GitHub 仓库已公开：https://github.com/shichen521/spiking-lab （CI `51895097543` / `51895097914` 均 success）；Release v0.1.0：https://github.com/shichen521/spiking-lab/releases/tag/v0.1.0 （wheel + sdist 附件）。
+> 状态：**W1–2 本地完成（2026-12-25）**；**2027-01-01 增补网络级 Brian2 跨模拟器校验与统计指标对照（52 tests）**：9 个中文 notebook + 52 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；GitHub 仓库已公开：https://github.com/shichen521/spiking-lab （CI `51895097543` / `51895097914` 均 success）；Release v0.1.0：https://github.com/shichen521/spiking-lab/releases/tag/v0.1.0 （wheel + sdist 附件）。
 
 ## 快速结果（固定种子/参数，可由 `verify.ps1` 复现）
 
@@ -16,6 +16,7 @@
 | SNN toy task | 2 突触，60 次线索 A+教师配对，线索 B 不配对 | final w=[0.9673, 0.5]；测试 A 发放 [10.0] ms，B 不发放 |
 | 跨模拟器校验 | LIF (200 ms, I=1.5 nA) + Izhikevich (400 ms, I=10) + HH (100 ms, I=10) + AdEx (500 ms, I=700 pA)，dt=0.1/0.01 ms, Euler/RK4 | 与 Brian2 2.11.0 轨迹最大差：LIF 1.35e-13 mV、Izhikevich 4.92e-12、HH 8.52e-13、AdEx v 2.77e-10 / w 1.02e-12；发放 7/7、10/10、7/7、5/5，时间戳完全一致 |
 | 网络级跨模拟器校验 | 80 兴奋 + 20 抑制 LIF 网络（300 ms, seed=0, dt=0.1 ms） | 与 Brian2 2.11.0 的 613/613 发放逐神经元时间戳一致（最大差 5.68e-14 ms），逐神经元发放计数一致 |
+| 网络统计指标对照 | 同一网络（300 ms, seed=0）；群体率直方图/Fano 用 10 ms 分箱 | 平均发放率 20.4333 Hz、群体率直方图 30 箱、逐神经元 Fano（均值 0.7957）、逐神经元 ISI CV（99 个 ≥3 发放神经元，均值 0.0532）：ours vs Brian2 最大绝对差：平均率/直方图/Fano 为 0，ISI CV 6.38e-16（阈值 1e-9） |
 
 ## 基准与玩具任务
 
@@ -25,6 +26,7 @@
 - 基准图：`python benchmarks\plot_results.py` → `docs/images/{fi_curves,stdp_learning,toy_task,dt_convergence,lif_analytic}.png`
 - 跨模拟器校验（LIF + Izhikevich + HH + AdEx + STDP）：`python benchmarks\compare_brian2_lif.py` → `benchmarks/results/brian2_lif_crosscheck.json`（需 `pip install brian2`；无 brian2 时对应 pytest 自动跳过）
 - 网络级跨模拟器校验（80+20 LIF 网络，613 发放）：`python benchmarks\compare_brian2_network.py` → `benchmarks/results/brian2_network_crosscheck.json`（需 brian2；Brian2 用等效 tau_syn_eff 使 Euler 衰减因子与 exp(-dt/tau_syn) 逐位等价）
+- 网络统计指标对照（平均发放率 / 群体率直方图 / Fano / ISI CV）：`python benchmarks\compare_brian2_network_stats.py` → `benchmarks/results/brian2_network_stats_crosscheck.json`（需 brian2）
 - 时间步收敛（HH RK4）：`python benchmarks\dt_convergence.py` → `benchmarks/results/dt_convergence.json`
 - AdEx 适应：`python benchmarks\adex_adaptation.py` → `benchmarks/results/adex_adaptation.{md,json}`（I=0–900 pA，b=0 vs b=80.5 pA）
 - LIF 解析 f-I 对照：`python benchmarks\lif_analytic.py` → `benchmarks/results/lif_analytic.json`（解析周期 `T = t_ref + tau_m ln((v_inf-v_reset)/(v_inf-v_th))`，仿真 ISI 相对误差 <1%）
@@ -57,7 +59,7 @@ spiking-lab/
 ├─ pyproject.toml
 ├─ verify.ps1                 # 一键校验：pytest
 ├─ src/spiking_lab/           # 包源码（models / stdp / tasks / network / analysis）
-├─ tests/                     # pytest 测试（51 个，含 6 个可选 Brian2 跨校验 + 9 个 notebook 执行）
+├─ tests/                     # pytest 测试（52 个，含 7 个可选 Brian2 跨校验 + 9 个 notebook 执行）
 ├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
 ├─ docs/                      # 文章、讲稿
 └─ notebooks/                 # 中文 notebook 01–09
@@ -92,7 +94,7 @@ python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 ## D 关联（gate1 口径）
 
 - **假设 H1**：固定种子与显式刺激下，LIF/Izhikevich/HH 复现文献级发放特性（f-I 单调上升、HH 动作电位峰值 ~40 mV），STDP 复现时序依赖（前-后配对 LTP、后-前配对 LTD 方向），可作为全脑仿真（WBE）局部神经元节点的可复现保真度基线。
-- **结果（本地，可复现）**：f-I 曲线（`benchmarks/results/fi_curve.json`）中 LIF 在 I=0→2 nA 发放率由 0 升至 46 Hz、Izhikevich 由 0 升至 44 Hz、HH 由 0 升至 80 Hz；HH vmax=40.2 mV；STDP 单对 +10 ms → Δw≈+0.00607（LTP）；SNN 玩具任务线索 A+教师配对后 w_A 0.5→0.9673、线索 B 保持 0.5（测试 A 发放、B 不发放）。跨模拟器校验（`benchmarks/results/brian2_lif_crosscheck.json`）与 Brian2 2.11.0：LIF Euler 最大差 1.35e-13 mV（7/7 发放时间戳一致），Izhikevich v/u 最大差 4.92e-12 / 1.07e-14（10/10），HH RK4 最大差 8.52e-13 mV（7/7），AdEx Euler 最大差 v 2.77e-10 / w 1.02e-12（5/5）；STDP 单对 +10 ms/−10 ms 权重变化与 Brian2 event-driven 规则一致（Δw=+0.0060653 / −0.0063686，差 <1e-9）；HH RK4 在 I=10、20 ms 下 dt 从 0.05 减到 0.00625 ms，终值误差 2.27e-5→8.00e-9 mV，观测收敛阶 3.68/3.86/3.94（四阶），dt=0.1 ms 溢出。 LIF 解析 f-I：I=1.2–2.0 nA 仿真 ISI 与闭式解相对误差 <1%（0.5–0.6%），阈值以下（I≤1.0）不发放；网络级跨模拟器校验（`benchmarks/results/brian2_network_crosscheck.json`）80E+20I LIF 网络（300 ms, seed=0）与 Brian2 2.11.0 的 613/613 发放逐神经元时间戳一致（最大差 5.68e-14 ms）、逐神经元计数一致。结论：H1 在本地数据上成立（尚缺外链与外部采用证据）。
+- **结果（本地，可复现）**：f-I 曲线（`benchmarks/results/fi_curve.json`）中 LIF 在 I=0→2 nA 发放率由 0 升至 46 Hz、Izhikevich 由 0 升至 44 Hz、HH 由 0 升至 80 Hz；HH vmax=40.2 mV；STDP 单对 +10 ms → Δw≈+0.00607（LTP）；SNN 玩具任务线索 A+教师配对后 w_A 0.5→0.9673、线索 B 保持 0.5（测试 A 发放、B 不发放）。跨模拟器校验（`benchmarks/results/brian2_lif_crosscheck.json`）与 Brian2 2.11.0：LIF Euler 最大差 1.35e-13 mV（7/7 发放时间戳一致），Izhikevich v/u 最大差 4.92e-12 / 1.07e-14（10/10），HH RK4 最大差 8.52e-13 mV（7/7），AdEx Euler 最大差 v 2.77e-10 / w 1.02e-12（5/5）；STDP 单对 +10 ms/−10 ms 权重变化与 Brian2 event-driven 规则一致（Δw=+0.0060653 / −0.0063686，差 <1e-9）；HH RK4 在 I=10、20 ms 下 dt 从 0.05 减到 0.00625 ms，终值误差 2.27e-5→8.00e-9 mV，观测收敛阶 3.68/3.86/3.94（四阶），dt=0.1 ms 溢出。 LIF 解析 f-I：I=1.2–2.0 nA 仿真 ISI 与闭式解相对误差 <1%（0.5–0.6%），阈值以下（I≤1.0）不发放；网络级跨模拟器校验（`benchmarks/results/brian2_network_crosscheck.json`）80E+20I LIF 网络（300 ms, seed=0）与 Brian2 2.11.0 的 613/613 发放逐神经元时间戳一致（最大差 5.68e-14 ms）、逐神经元计数一致；网络统计指标（`benchmarks/results/brian2_network_stats_crosscheck.json`）平均发放率 20.4333 Hz、10 ms 分箱群体率直方图（30 箱）、逐神经元 Fano（均值 0.7957）与 ISI CV（99 个 ≥3 发放神经元，均值 0.0532）两端最大绝对差：平均率/直方图/Fano 为 0，ISI CV 为 6.38e-16（阈值 1e-9）。结论：H1 在本地数据上成立（尚缺外链与外部采用证据）。
 
 ## 原则
 

@@ -1,0 +1,56 @@
+{
+  "passed": true,
+  "brian2_version": "2.11.0",
+  "params": {
+    "n_exc": 80,
+    "n_inh": 20,
+    "p_connect": 0.1,
+    "weight_exc": 0.1,
+    "weight_inh": 0.5,
+    "i_bg": 1.2,
+    "duration": 300.0,
+    "dt": 0.1,
+    "tau_m": 20.0,
+    "tau_syn": 5.0,
+    "v_rest": -65.0,
+    "v_reset": -70.0,
+    "v_th": -55.0,
+    "r_m": 10.0,
+    "t_ref": 2.0,
+    "seed": 0
+  },
+  "ours_spike_count": 613,
+  "brian2_spike_count": 613,
+  "metrics": {
+    "passed": true,
+    "tolerance": 1e-09,
+    "population_mean_rate_hz": {
+      "ours": 20.433333333333334,
+      "brian2": 20.433333333333334,
+      "abs_diff": 0.0,
+      "match": true
+    },
+    "population_rate_histogram": {
+      "bin_ms": 10.0,
+      "n_bins": 30,
+      "edges_match": true,
+      "max_abs_diff_hz": 0.0,
+      "match": true
+    },
+    "fano_factor": {
+      "bin_ms": 10.0,
+      "n_neurons_with_spikes": 100,
+      "ours_mean": 0.7956666666666666,
+      "brian2_mean": 0.7956666666666666,
+      "max_abs_diff": 0.0,
+      "match": true
+    },
+    "isi_cv": {
+      "n_neurons_ge3_spikes": 99,
+      "ours_mean": 0.053207369250528706,
+      "brian2_mean": 0.053207369250528706,
+      "max_abs_diff": 6.38378239159465e-16,
+      "match": true
+    }
+  }
+}
