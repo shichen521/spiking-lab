@@ -62,3 +62,16 @@ def test_network_invalid_arguments():
         simulate_lif_network(dt=0.0)
     with pytest.raises(ValueError):
         simulate_lif_network(duration=-1.0)
+    for kwargs in (
+        {"n_exc": -1, "n_inh": 5},
+        {"n_exc": 5, "n_inh": -1},
+        {"p_connect": 1.5},
+        {"p_connect": -0.1},
+        {"tau_m": 0.0},
+        {"tau_syn": -1.0},
+        {"t_ref": -0.1},
+        {"weight_exc": -0.1},
+        {"weight_inh": -0.5},
+    ):
+        with pytest.raises(ValueError):
+            simulate_lif_network(**kwargs)

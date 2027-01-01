@@ -50,3 +50,16 @@ def test_population_rate_histogram():
     )
     assert np.allclose(edges, [0.0, 1.0, 2.0])
     assert np.allclose(rates, [2000.0, 100.0])
+
+
+def test_bin_edges_truncated_final_window():
+    # duration 25 ms with 10 ms bins -> windows [0,10), [10,20), [20,25].
+    # neuron 0 counts [1, 1, 0]: mean 2/3, variance 2/9 -> Fano 1/3.
+    fano = fano_factor([1.0, 12.0], [0, 0], 1, duration=25.0, bin_ms=10.0)
+    assert np.isclose(fano[0], 1.0 / 3.0)
+    edges, rates = population_rate_histogram(
+        [1.0, 12.0, 22.0], population_size=2, duration=25.0, bin_ms=10.0
+    )
+    assert np.allclose(edges, [0.0, 10.0, 20.0, 25.0])
+    # Last bin is 5 ms wide: 1 spike / (0.005 s * 2 neurons) = 100 Hz.
+    assert np.allclose(rates, [50.0, 50.0, 100.0])

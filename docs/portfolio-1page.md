@@ -1,31 +1,32 @@
 # spiking-lab — 1 页作品集（v0.1.0）
 
-**一句话**：一个可复现、可教学、带测试的脉冲神经网络建模套件：LIF / Izhikevich / AdEx / Hodgkin–Huxley + STDP，9 个中文 notebook，49 个 pytest 测试（含 notebook 代码单元执行、解析 f-I 与 HH dt 收敛断言），固定随机种子；LIF / Izhikevich / HH / AdEx / STDP 均已与 Brian2 2.11.0 对齐（最大差 1.35e-13 / 4.92e-12 / 8.52e-13 / 2.77e-10 mV，STDP 差 0）。
+**一句话**：一个可复现、可教学、带测试的脉冲神经网络建模套件：LIF / Izhikevich / AdEx / Hodgkin–Huxley + STDP，9 个中文 notebook，51 个 pytest 测试（含 notebook 代码单元执行、解析 f-I 与 HH dt 收敛断言），固定随机种子；LIF / Izhikevich / HH / AdEx / STDP 均已与 Brian2 2.11.0 对齐（最大差 1.35e-13 / 4.92e-12 / 8.52e-13 / 2.77e-10 mV，STDP 差 0），80E+20I LIF 网络与 Brian2 的 613/613 发放逐神经元时间戳一致（差 5.68e-14 ms）。
 
 ## 解决什么问题
 
 学计算神经/SNN 时最常见的坑是「模型跑出来了但不可复现、参数和代码散落」。spiking-lab 把三个经典单神经元模型与 STDP 放进一个固定结构：同一套 `simulate_*` 接口、固定种子、JSON 结果、pytest + `verify.ps1` 一键验收；中文 notebook 从公式讲到结果。
 
-## 可验证数字（本机实跑，2026-12-26）
+## 可验证数字（本机实跑，2026-12-26；2027-01-01 更新：51 tests + 网络级校验）
 
 | 项 | 结果 |
 |---|---|
-| 测试 | `python -m pytest tests -q` → 49 passed（9 个 notebook 代码单元执行、解析 f-I、HH dt 收敛、5 路 Brian2 交叉验证） |
+| 测试 | `python -m pytest tests -q` → 51 passed（9 个 notebook 代码单元执行、解析 f-I、HH dt 收敛、6 路 Brian2 交叉验证，含 80E+20I 网络） |
 | 一键验收 | `verify.ps1` → `SPIKING_LAB_VERIFY: PASS` |
 | LIF | 200 ms，I=1.5 nA，20–180 ms → 5 spikes；vs Brian2 Δv 1.35e-13 mV，7/7 匹配 |
 | Izhikevich | 400 ms，I=10，20–180 ms → 9 spikes；vs Brian2 Δv 4.92e-12、Δu 1.07e-14，10/10 匹配 |
 | AdEx | 500 ms，I=700 pA → 5 spikes；vs Brian2 Δv 2.77e-10、Δw 1.02e-12，5/5 匹配 |
 | HH | 100 ms，I=10 µA/cm²，20–100 ms → 6 spikes，vmax 40.2 mV；vs Brian2 Δv 8.52e-13，7/7 匹配 |
 | STDP | pre=[10,40] ms, post=[20,50] ms, w0=0.5 → w≈0.509621；单对 +10/−10 ms 与 Brian2 完全一致 |
+| 网络（LIF 80E+20I） | 300 ms, seed=0 → 613/613 发放逐神经元时间戳一致，最大差 5.68e-14 ms，逐神经元计数一致（vs Brian2 2.11.0；`tau_syn_eff` 对齐 Euler 衰减） |
 | 数值稳定性 | HH dt 收敛阶 3.68/3.86/3.94（期望 4）；dt=0.1 发散（误差曲线边界） |
 | SNN 玩具任务 | 60 次线索 A + 教师配对 → w=[0.9673, 0.5]；A 发放 [10.0] ms，B 不发放 |
-| 发布 | `python -m build` → wheel 9,816 B / sdist 48,760 B；sdist 解压后 pytest 49 passed；干净安装 wheel 后 import OK (0.1.0) |
+| 发布 | `python -m build` → wheel 9,816 B / sdist 48,760 B；sdist 解压后 pytest 51 passed；干净安装 wheel 后 import OK (0.1.0) |
 
 ## 交付物
 
 - 代码：`src/spiking_lab/{models,stdp,tasks}.py`
 - notebooks：`notebooks/01-lif.ipynb` … `07-balanced-network.ipynb`
-- 基准：`benchmarks/{fi_curve,toy_stdp_learning,toy_task,compare_brian2_lif,dt_convergence,lif_analytic,plot_results}.py` + `benchmarks/results/*.json` + `docs/images/*.png`
+- 基准：`benchmarks/{fi_curve,toy_stdp_learning,toy_task,compare_brian2_lif,compare_brian2_network,dt_convergence,lif_analytic,plot_results}.py` + `benchmarks/results/*.json` + `docs/images/*.png`
 - 文档：`README.md`、`CHANGELOG.md`、`CITATION.cff`、`docs/article-01-spiking-models.md`、`docs/article-02-brian2-fix-campaign.md`、`docs/model-card.md`、`docs/talk-hh-izhikevich-10min.md`、`docs/release-v0.1.md`
 - 本地 git：`main`，tag `v0.1.0`；GitHub 仓库 `https://github.com/shichen521/spiking-lab`（2026-12-26 已推送，CI 通过）
 

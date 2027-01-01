@@ -62,6 +62,22 @@
     "adex_max_abs_v_diff": 2.772502227799123e-10,
     "adex_max_abs_w_diff": 1.0231815394945443e-12,
     "adex_spike_times_match": true,
-    "adex_spike_count": 5
+    "adex_spike_count": 5,
+    "network": {
+      "status": "local-pass",
+      "brian2_version": "2.11.0",
+      "command": "py -3 benchmarks/compare_brian2_network.py",
+      "output_path": "benchmarks/results/brian2_network_crosscheck.json",
+      "n_exc": 80,
+      "n_inh": 20,
+      "duration_ms": 300,
+      "seed": 0,
+      "spike_count": 613,
+      "spike_pairs_match": true,
+      "per_neuron_counts_match": true,
+      "max_abs_spike_time_diff_ms": 5.684341886080802e-14,
+      "tau_syn_eff_ms": 5.050166665555554,
+      "commit": "060d406"
+    }
   }
 }

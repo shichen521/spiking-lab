@@ -62,10 +62,20 @@ def simulate_lif_network(
         ``weights`` (``n_total x n_total`` matrix, ``weights[pre, post]``)
         and ``v_final``.
     """
-    if n_exc < 0 or n_inh < 0 or (n_exc + n_inh) == 0:
+    if n_exc < 0 or n_inh < 0:
+        raise ValueError("n_exc and n_inh must be non-negative")
+    if n_exc + n_inh == 0:
         raise ValueError("n_exc + n_inh must be positive")
     if dt <= 0 or duration <= 0:
         raise ValueError("duration and dt must be positive")
+    if not 0.0 <= p_connect <= 1.0:
+        raise ValueError("p_connect must be in [0, 1]")
+    if tau_m <= 0 or tau_syn <= 0:
+        raise ValueError("tau_m and tau_syn must be positive")
+    if t_ref < 0:
+        raise ValueError("t_ref must be non-negative")
+    if weight_exc < 0 or weight_inh < 0:
+        raise ValueError("weight_exc and weight_inh are magnitudes and must be non-negative")
     n_total = n_exc + n_inh
     rng = np.random.default_rng(seed)
 
