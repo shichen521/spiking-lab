@@ -102,6 +102,8 @@ def _simulate_conductance_stdp_dynamics(
     tau_minus,
     w_min,
     w_max,
+    homeostasis_interval=None,
+    homeostasis_target_mean=None,
 ):
     """Shared conductance-LIF dynamics for dense or scipy.sparse STDP weights.
 
@@ -112,6 +114,13 @@ def _simulate_conductance_stdp_dynamics(
     masking of plastic excitatory edges differ. Inputs are validated by the
     public wrappers. The dense path returns dense arrays; the sparse path
     returns the same keys with CSR weight matrices.
+
+    When ``homeostasis_interval`` (ms) and ``homeostasis_target_mean`` (mean of
+    the existing positive E->E conductances, in microsiemens) are both given,
+    multiplicative homeostatic scaling is applied to the E->E block at the end
+    of every interval boundary step (t = interval, 2*interval, ...), after that
+    step's STDP update. Scaling affects synaptic transmission from the next
+    step on; each event is recorded in the returned ``homeostasis_events``.
     """
     is_sparse = sparse.issparse(weights)
     if is_sparse:
@@ -141,6 +150,14 @@ def _simulate_conductance_stdp_dynamics(
         w_inh_abs = -weights[n_exc:, :]
 
     n_steps = int(round(duration / dt))
+    homeo_steps, homeo_target = _validate_homeostasis_goal(
+        homeostasis_interval,
+        homeostasis_target_mean,
+        dt,
+        w_min,
+        w_max,
+    )
+    homeostasis_events = []
     decay_exc = np.exp(-dt / tau_exc)
     decay_inh = np.exp(-dt / tau_inh)
     decay_pre = np.exp(-dt / tau_plus)
@@ -219,6 +236,27 @@ def _simulate_conductance_stdp_dynamics(
             pre_trace += spiked[:n_exc]
             post_trace += post_spiked
 
+        if homeo_steps is not None and (step + 1) % homeo_steps == 0:
+            scaled = homeostatic_synaptic_scaling(
+                weights,
+                n_exc,
+                homeo_target,
+                weight_min=w_min,
+                weight_max=w_max,
+            )
+            weights = scaled["weights"]
+            homeostasis_events.append(
+                {
+                    "time_ms": float(round((step + 1) * dt, 9)),
+                    "step": int(step + 1),
+                    "mean_before": float(scaled["mean_before"]),
+                    "mean_after": float(scaled["mean_after"]),
+                    "scale": float(scaled["scale"]),
+                    "n_scaled": int(scaled["n_scaled"]),
+                    "n_clipped": int(scaled["n_clipped"]),
+                }
+            )
+
         ref[ref > 0] -= 1
 
     if spike_neurons:
@@ -243,6 +281,7 @@ def _simulate_conductance_stdp_dynamics(
         "initial_weights": initial_weights,
         "weight_delta": weight_delta,
         "weight_updates": int(ever_changed.sum()),
+        "homeostasis_events": homeostasis_events,
     }
 
 
@@ -560,6 +599,8 @@ def simulate_lif_network_conductance_stdp_sparse(
     tau_minus: float = 20.0,
     w_min: float = 0.0,
     w_max: float = 0.1,
+    homeostasis_interval: float | None = None,
+    homeostasis_target_mean: float | None = None,
 ):
     """Sparse CSR conductance-based LIF network with online pair-based STDP.
 
@@ -621,6 +662,8 @@ def simulate_lif_network_conductance_stdp_sparse(
         tau_minus=tau_minus,
         w_min=w_min,
         w_max=w_max,
+        homeostasis_interval=homeostasis_interval,
+        homeostasis_target_mean=homeostasis_target_mean,
     )
 
 
@@ -745,6 +788,8 @@ def simulate_lif_network_conductance_stdp(
     tau_minus: float = 20.0,
     w_min: float = 0.0,
     w_max: float = 0.1,
+    homeostasis_interval: float | None = None,
+    homeostasis_target_mean: float | None = None,
 ):
     """Conductance-based LIF network with online pair-based STDP.
 
@@ -810,4 +855,6 @@ def simulate_lif_network_conductance_stdp(
         tau_minus=tau_minus,
         w_min=w_min,
         w_max=w_max,
+        homeostasis_interval=homeostasis_interval,
+        homeostasis_target_mean=homeostasis_target_mean,
     )

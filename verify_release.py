@@ -22,6 +22,19 @@ PASS_MARKER = "SPIKING_LAB_RELEASE_VERIFY: PASS"
 REQUIRED_MODULES = ("build", "pytest", "numpy", "scipy")
 
 
+def _safe_print(text: str) -> None:
+    """Print captured child output without crashing on narrow console code pages."""
+    if not text:
+        return
+    try:
+        print(text, flush=True)
+    except UnicodeEncodeError:
+        encoding = sys.stdout.encoding or "utf-8"
+        sys.stdout.flush()
+        sys.stdout.buffer.write((text + "\n").encode(encoding, errors="replace"))
+        sys.stdout.buffer.flush()
+
+
 def _run(
     cmd: list[str],
     cwd: Path,
@@ -39,9 +52,9 @@ def _run(
         capture_output=True,
     )
     if proc.stdout:
-        print(proc.stdout.rstrip())
+        _safe_print(proc.stdout.rstrip())
     if proc.stderr:
-        print(proc.stderr.rstrip())
+        _safe_print(proc.stderr.rstrip())
     return proc
 
 
@@ -135,6 +148,20 @@ def _smoke_code() -> str:
             "assert len(res['counts']) == 30",
             "assert int(sum(res['counts'])) == len(res['spike_times']) == len(res['spike_neurons'])",
             "assert len(res['spike_times']) > 0",
+            "cres = p.simulate_lif_network_conductance_stdp_sparse(",
+            "    n_exc=15, n_inh=15, p_connect=0.3, duration=50.0, seed=0,",
+            "    a_plus=0.0, a_minus=0.0, homeostasis_interval=25.0,",
+            "    homeostasis_target_mean=0.02)",
+            "cevents = cres['homeostasis_events']",
+            "assert len(cevents) == 2, cevents",
+            "assert abs(cevents[-1]['mean_after'] - 0.02) < 1e-9",
+            "cweights = cres['weights']",
+            "assert getattr(cweights, 'format', None) == 'csr'",
+            "assert tuple(cweights.shape) == (30, 30)",
+            "assert float(cres['weight_updates']) == 0.0",
+            "cblock = cweights[:15, :15]",
+            "cvalues = cblock.data[cblock.data > 0.0]",
+            "assert abs(float(cvalues.mean()) - 0.02) < 1e-9",
             "print(json.dumps({",
             "    'version': version('spiking-lab'),",
             "    'module': str(module_path),",
@@ -143,6 +170,8 @@ def _smoke_code() -> str:
             "    'shape': list(weights.shape),",
             "    'weight_updates': float(res['weight_updates']),",
             "    'spikes': len(res['spike_times']),",
+            "    'conductance_events': len(cevents),",
+            "    'conductance_mean_after_uS': float(cvalues.mean()),",
             "}))",
         ]
     )
@@ -181,6 +210,8 @@ def verify(root: Path = ROOT, explicit_outdir: str | None = None) -> None:
         os.pathsep + old_pythonpath if old_pythonpath else ""
     )
     sdist_env["PYTHONDONTWRITEBYTECODE"] = "1"
+    sdist_env["PYTHONIOENCODING"] = "utf-8"
+    sdist_env["PYTHONUTF8"] = "1"
     tests = _check(
         [
             sys.executable,
@@ -200,6 +231,8 @@ def verify(root: Path = ROOT, explicit_outdir: str | None = None) -> None:
     clean_env = os.environ.copy()
     clean_env.pop("PYTHONPATH", None)
     clean_env["PYTHONDONTWRITEBYTECODE"] = "1"
+    clean_env["PYTHONIOENCODING"] = "utf-8"
+    clean_env["PYTHONUTF8"] = "1"
     venv_dir = outdir / "venv"
     _check(
         [sys.executable, "-m", "venv", "--system-site-packages", str(venv_dir)],

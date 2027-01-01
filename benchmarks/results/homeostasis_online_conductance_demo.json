@@ -1,0 +1,369 @@
+{
+  "description": "Online homeostatic synaptic scaling inside the conductance-based LIF network STDP loop (dense 80E+20I, imbalanced STDP amplitudes, weights in uS)",
+  "reference": "Turrigiano GG (2008) Cell 135(3):422-435 doi:10.1016/j.cell.2008.10.008",
+  "config": {
+    "n_exc": 80,
+    "n_inh": 20,
+    "p_connect": 0.1,
+    "g_exc": 0.01,
+    "g_inh": 0.05,
+    "i_bg": 1.2,
+    "duration": 3000.0,
+    "dt": 0.1,
+    "seed": 0,
+    "a_plus": 0.005,
+    "a_minus": 0.0025,
+    "tau_plus": 20.0,
+    "tau_minus": 20.0,
+    "w_min": 0.0,
+    "w_max": 0.1
+  },
+  "homeostasis": {
+    "homeostasis_interval": 100.0,
+    "homeostasis_target_mean": 0.01
+  },
+  "initial_excitatory_mean_uS": 0.009999999999999998,
+  "uncontrolled_stdp": {
+    "final_mean_over_initial_connections_uS": 0.0574648384984937,
+    "final_positive_mean_uS": 0.0574648384984937,
+    "final_min_uS": 0.006335370988141697,
+    "final_max_uS": 0.1,
+    "fraction_at_w_max": 0.31070889894419307,
+    "n_initial_connections": 663,
+    "n_positive_connections": 663,
+    "n_zeroed_connections": 0,
+    "spikes": 90174,
+    "mean_rate_hz": 300.58,
+    "weight_updates": 782
+  },
+  "controlled_stdp": {
+    "final_mean_over_initial_connections_uS": 0.009984917043740575,
+    "final_positive_mean_uS": 0.010000000000000002,
+    "final_min_uS": 0.0,
+    "final_max_uS": 0.02835122601804581,
+    "fraction_at_w_max": 0.0,
+    "n_initial_connections": 663,
+    "n_positive_connections": 662,
+    "n_zeroed_connections": 1,
+    "spikes": 69325,
+    "mean_rate_hz": 231.08333333333331,
+    "weight_updates": 779
+  },
+  "weights": {
+    "uncontrolled_drift_pct": 474.64838498493697,
+    "controlled_drift_pct": 1.734723475976807e-14,
+    "n_homeostasis_events": 30,
+    "event_times_ms": [
+      100.0,
+      200.0,
+      300.0,
+      400.0,
+      500.0,
+      600.0,
+      700.0,
+      800.0,
+      900.0,
+      1000.0,
+      1100.0,
+      1200.0,
+      1300.0,
+      1400.0,
+      1500.0,
+      1600.0,
+      1700.0,
+      1800.0,
+      1900.0,
+      2000.0,
+      2100.0,
+      2200.0,
+      2300.0,
+      2400.0,
+      2500.0,
+      2600.0,
+      2700.0,
+      2800.0,
+      2900.0,
+      3000.0
+    ],
+    "events": [
+      {
+        "time_ms": 100.0,
+        "step": 1000,
+        "mean_before": 0.013633184628702874,
+        "mean_after": 0.009999999999999998,
+        "scale": 0.7335043331655846,
+        "n_scaled": 663,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 200.0,
+        "step": 2000,
+        "mean_before": 0.042005890559109825,
+        "mean_after": 0.009999999999999998,
+        "scale": 0.23806184958579096,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 300.0,
+        "step": 3000,
+        "mean_before": 0.03705812156471077,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.26984638124568816,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 400.0,
+        "step": 4000,
+        "mean_before": 0.036120314070785066,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.27685252072844596,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 500.0,
+        "step": 5000,
+        "mean_before": 0.03551084063258054,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.28160414740576956,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 600.0,
+        "step": 6000,
+        "mean_before": 0.035512870717520635,
+        "mean_after": 0.01,
+        "scale": 0.2815880495706138,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 700.0,
+        "step": 7000,
+        "mean_before": 0.03527398382502878,
+        "mean_after": 0.009999999999999998,
+        "scale": 0.2834950554381233,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 800.0,
+        "step": 8000,
+        "mean_before": 0.0352126432527224,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.2839889050143053,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 900.0,
+        "step": 9000,
+        "mean_before": 0.03545442831822575,
+        "mean_after": 0.01,
+        "scale": 0.2820522139080547,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 1000.0,
+        "step": 10000,
+        "mean_before": 0.03512729109284577,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.28467894018837847,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 1100.0,
+        "step": 11000,
+        "mean_before": 0.03527237669475786,
+        "mean_after": 0.009999999999999998,
+        "scale": 0.28350797244366543,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 1200.0,
+        "step": 12000,
+        "mean_before": 0.03569488207676447,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.2801522072126269,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 1300.0,
+        "step": 13000,
+        "mean_before": 0.03553253020580628,
+        "mean_after": 0.010000000000000004,
+        "scale": 0.2814322521385186,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 1400.0,
+        "step": 14000,
+        "mean_before": 0.03535187631247632,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.2828704171628599,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 1500.0,
+        "step": 15000,
+        "mean_before": 0.03555774223563239,
+        "mean_after": 0.009999999999999998,
+        "scale": 0.2812327040826289,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 1600.0,
+        "step": 16000,
+        "mean_before": 0.035643225595950824,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.28055822201276953,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 1700.0,
+        "step": 17000,
+        "mean_before": 0.0353784334421075,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.28265807801704346,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 1800.0,
+        "step": 18000,
+        "mean_before": 0.035308241034779884,
+        "mean_after": 0.01,
+        "scale": 0.2832199992672997,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 1900.0,
+        "step": 19000,
+        "mean_before": 0.03568118131220514,
+        "mean_after": 0.01,
+        "scale": 0.2802597793077941,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 2000.0,
+        "step": 20000,
+        "mean_before": 0.035430268745962,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.28224454270163285,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 2100.0,
+        "step": 21000,
+        "mean_before": 0.035642424107048425,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.2805645309074941,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 2200.0,
+        "step": 22000,
+        "mean_before": 0.035567363571433065,
+        "mean_after": 0.009999999999999998,
+        "scale": 0.2811566277583696,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 2300.0,
+        "step": 23000,
+        "mean_before": 0.03530907559840148,
+        "mean_after": 0.009999999999999998,
+        "scale": 0.28321330509294673,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 2400.0,
+        "step": 24000,
+        "mean_before": 0.035019785128163686,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.2855528657129818,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 2500.0,
+        "step": 25000,
+        "mean_before": 0.03526488872512259,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.28356817110487675,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 2600.0,
+        "step": 26000,
+        "mean_before": 0.03539118227500405,
+        "mean_after": 0.009999999999999998,
+        "scale": 0.28255625715738697,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 2700.0,
+        "step": 27000,
+        "mean_before": 0.03571779835389612,
+        "mean_after": 0.01,
+        "scale": 0.27997246361376565,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 2800.0,
+        "step": 28000,
+        "mean_before": 0.035305768908591814,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.2832398304619973,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 2900.0,
+        "step": 29000,
+        "mean_before": 0.03518406894214079,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.284219543124609,
+        "n_scaled": 662,
+        "n_clipped": 0
+      },
+      {
+        "time_ms": 3000.0,
+        "step": 30000,
+        "mean_before": 0.035271843248101196,
+        "mean_after": 0.010000000000000002,
+        "scale": 0.2835122601804581,
+        "n_scaled": 662,
+        "n_clipped": 0
+      }
+    ]
+  },
+  "checks": {
+    "controlled_positive_mean_restored": true,
+    "uncontrolled_drifts_more": true,
+    "controlled_weights_in_bounds": true,
+    "structural_zeros_preserved": true,
+    "inhibitory_rows_unchanged": true,
+    "all_weights_finite": true
+  }
+}
