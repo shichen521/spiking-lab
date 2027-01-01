@@ -142,3 +142,28 @@ def test_lif_network_statistics_match_brian2():
     s_bad["rate_hist_hz"] = s_ref["rate_hist_hz"].copy()
     s_bad["rate_hist_hz"][0] += 1.0
     assert stats.compare_summary_stats(s_ours, s_bad)["passed"] is False
+
+
+def test_lif_network_conductance_matches_brian2_euler():
+    bench = (
+        Path(__file__).resolve().parents[1]
+        / "benchmarks"
+        / "compare_brian2_conductance.py"
+    )
+    spec = importlib.util.spec_from_file_location("compare_brian2_conductance", bench)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    from spiking_lab.network import simulate_lif_network_conductance
+
+    params = dict(mod.CONDUCTANCE_KW, n_exc=40, n_inh=10, duration=200.0)
+    ours = simulate_lif_network_conductance(**params)
+    t_ref, n_ref = mod.brian2_lif_network_conductance(ours["weights"], params)
+    t_ours, n_ours = mod._sorted_spikes(ours["spike_times"], ours["spike_neurons"])
+
+    assert t_ours.size == t_ref.size > 0
+    assert np.array_equal(n_ours, n_ref)
+    assert np.max(np.abs(t_ours - t_ref)) < 1e-9
+    expected_counts = np.bincount(n_ref, minlength=ours["counts"].size)
+    assert np.array_equal(ours["counts"], expected_counts)
+    assert np.max(np.abs(n_ours - n_ref)) == 0

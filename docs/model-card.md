@@ -7,11 +7,12 @@
 - **Hodgkin–Huxley**（RK4，dt=0.01 ms，classic 参数 gNa=120, gK=36, gL=0.3, ENa=50, EK=-77, EL=-54.3 mV）。
 - 学习规则：成对 STDP（A+=0.01, A-=0.0105, tau+=tau-=20 ms）与向量化多突触版本。
 - 玩具任务：单神经元关联任务（cue A 后奖励），验证 STDP 可塑权重。
-- 网络：80E+20I 随机连接 LIF 网络（当前同步电流、指数衰减 `tau_syn=5 ms`）与分析模块；2027-01-01 新增 `simulate_lif_network_sparse`（CSR 稀疏连接，出度 ~ Binomial(N, p) 后均匀选互异目标，内存 O(synapses)；与稠密版共用同一动力学循环）。
+- 网络：80E+20I 随机连接 LIF 网络（当前突触电流、指数衰减 `tau_syn=5 ms`）与分析模块；2027-01-01 新增 `simulate_lif_network_sparse`（CSR 稀疏连接，出度 ~ Binomial(N, p) 后均匀选互异目标，内存 O(synapses)；与稠密版共用同一动力学循环）。
+- 电导突触网络（2027-01-01）：`simulate_lif_network_conductance` / `_sparse`（µS 单位指数衰减电导 + 反转电位：`E_exc=0 mV`、`E_inh=-80 mV`、`tau_exc=5 ms`、`tau_inh=10 ms`、默认 `g_exc=0.01 µS`、`g_inh=0.05 µS`；稠密/稀疏共用 `_simulate_conductance_dynamics`）。
 
 ## 2. 可复现性与验证
-- 固定随机种子；notebook 代码单元格由 pytest 执行（9 个 notebook）；测试 61 passed（2027-01-01 更新；含网络/分析边界、非法参数回归、文档数字一致性校验与 5 个稀疏网络测试）。
-- 一键验收 `verify.ps1`：依次探测能 `import numpy, pytest` 的解释器（`python` → `py -3` → `python3`，可用 `-Python <exe>` 显式指定）；2027-01-01 在 Windows PowerShell 5.1 实跑：`61 passed in 7.53s` → `SPIKING_LAB_VERIFY: PASS`（本机 `python` 缺依赖时自动回退 `py -3`）。
+- 固定随机种子；notebook 代码单元格由 pytest 执行（9 个 notebook）；测试 67 passed（2027-01-01 更新；含网络/分析边界、非法参数回归、文档数字一致性校验、5 个稀疏网络测试与 5 个电导网络测试 + 1 个电导 Brian2 跨校验）。
+- 一键验收 `verify.ps1`：依次探测能 `import numpy, pytest` 的解释器（`python` → `py -3` → `python3`，可用 `-Python <exe>` 显式指定）；2027-01-01 在 Windows PowerShell 5.1 实跑：`67 passed in 8.35s` → `SPIKING_LAB_VERIFY: PASS`（本机 `python` 缺依赖时自动回退 `py -3`）。
 - 与 Brian2 2.11.0 交叉验证：
   - LIF 轨迹 max |Δv| = 1.35e-13 mV，脉冲数一致（7/7）；
   - Izhikevich max |Δv| = 4.92e-12 mV、max |Δu| = 1.07e-14，脉冲数一致（10/10）；
@@ -21,13 +22,14 @@
   - 网络级（2027-01-01 新增）：80E+20I LIF 网络（300 ms, seed 0）613/613 发放逐神经元时间戳一致，最大差 5.68e-14 ms，逐神经元计数一致；
   - 网络统计指标（2027-01-01 新增，`benchmarks/compare_brian2_network_stats.py`）：同一网络 10 ms 分箱，平均发放率 20.4333 Hz、30 箱群体率直方图、逐神经元 Fano（均值 0.7957）、逐神经元 ISI CV（99 个 ≥3 发放神经元，均值 0.0532）；两端最大绝对差：平均率/直方图/Fano 为 0，ISI CV 为 6.38e-16（阈值 1e-9）。
   - 稀疏网络（2027-01-01 新增，`benchmarks/network_sparse_scaling.py`）：同一权重矩阵下稀疏/稠密动力学逐发放一致（测试断言时间戳/计数相同、v_final 差 0）；100 ms 基准 dense N=1000 权重存储 8,000,000 B（0.155 s，1803 发放），sparse N=10,000（p=0.02）nnz=1,999,379、存储 24,032,552 B（3.361 s，14,260 发放；耗时机依赖）。
+  - 电导突触网络（2027-01-01 新增，`benchmarks/compare_brian2_conductance.py`）：80E+20I、300 ms、seed=0 下本机 753 发放，与 Brian2 2.11.0 753/753 逐神经元时间戳一致（最大差 5.68e-14 ms），逐神经元计数一致；同权重稠密/稀疏逐发放一致（测试断言）。40E+10I 200 ms 方向性检验：基准 187、无抑制 343、无兴奋 135 发放。
 - 解析与收敛：
   - LIF f-I 相对误差 <1%（`benchmarks/results/lif_analytic.json`）；
   - HH RK4 dt 减半误差 2.27e-5 → 8.00e-9 mV，观测阶 3.68/3.86/3.94（`benchmarks/results/dt_convergence.json`）。
 
 ## 3. 已知限制
 - 未实现全量 SNN 训练框架（无 surrogate gradient / GPU）；
-- 稀疏网络仅支持当前 LIF 电流突触（无电导突触 / GABA 动力学 / 网络可塑性），N=10,000 基准是本机 CPU 上的一步，离 WBE 规模（数十亿神经元）仍远；
+- 稀疏/电导网络仅支持 LIF 点神经元与指数电导（无 NMDA/突触短时程可塑性/网络级 STDP），N=10,000 基准是本机 CPU 上的一步，离 WBE 规模（数十亿神经元）仍远；
 - HH 模型在 I=10 nA 下 dt=0.1 ms 数值溢出，默认 dt=0.01 ms；
 - STDP 仅做单神经元/玩具任务，未做多神经元网络基准；
 - 已于 2026-12-26 公开推送 GitHub（https://github.com/shichen521/spiking-lab，CI 通过）；外部反馈仍待收集。

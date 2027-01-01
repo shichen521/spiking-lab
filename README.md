@@ -2,7 +2,7 @@
 
 公开可复现的脉冲神经网络（SNN）建模实验室：**LIF / Izhikevich / AdEx / HH + STDP**，固定随机种子，中文 notebook + tests + CI + 一键校验。
 
-> 状态：**W1–2 本地完成（2026-12-25）**；**2027-01-01 增补网络级 Brian2 跨模拟器校验、统计指标对照、边界回归与稀疏 CSR 网络扩展（61 tests）**：9 个中文 notebook + 61 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；GitHub 仓库已公开：https://github.com/shichen521/spiking-lab （CI `51895097543` / `51895097914` 均 success，旧提交；本轮提交未 push）；Release v0.1.0：https://github.com/shichen521/spiking-lab/releases/tag/v0.1.0 （wheel + sdist 附件）。
+> 状态：**W1–2 本地完成（2026-12-25）**；**2027-01-01 增补网络级 Brian2 跨模拟器校验、统计指标对照、边界回归、稀疏 CSR 网络与电导突触网络（67 tests）**：9 个中文 notebook + 67 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；GitHub 仓库已公开：https://github.com/shichen521/spiking-lab （CI `51895097543` / `51895097914` 均 success，旧提交；本轮提交未 push）；Release v0.1.0：https://github.com/shichen521/spiking-lab/releases/tag/v0.1.0 （wheel + sdist 附件）。
 
 ## 快速结果（固定种子/参数，可由 `verify.ps1` 复现）
 
@@ -28,6 +28,7 @@
 - 网络级跨模拟器校验（80+20 LIF 网络，613 发放）：`python benchmarks\compare_brian2_network.py` → `benchmarks/results/brian2_network_crosscheck.json`（需 brian2；Brian2 用等效 tau_syn_eff 使 Euler 衰减因子与 exp(-dt/tau_syn) 逐位等价）
 - 网络统计指标对照（平均发放率 / 群体率直方图 / Fano / ISI CV）：`python benchmarks\compare_brian2_network_stats.py` → `benchmarks/results/brian2_network_stats_crosscheck.json`（需 brian2）
 - 稀疏网络扩展性基准（稠密 vs CSR，N=100→10,000）：`python benchmarks\network_sparse_scaling.py` → `benchmarks/results/network_sparse_scaling.json`
+- 电导突触网络跨模拟器校验（AMPA/GABA_A 型指数电导 + 反转电位，80E+20I，753 发放）：`python benchmarks\compare_brian2_conductance.py` → `benchmarks/results/brian2_conductance_crosscheck.json`（需 brian2）
 - 时间步收敛（HH RK4）：`python benchmarks\dt_convergence.py` → `benchmarks/results/dt_convergence.json`
 - AdEx 适应：`python benchmarks\adex_adaptation.py` → `benchmarks/results/adex_adaptation.{md,json}`（I=0–900 pA，b=0 vs b=80.5 pA）
 - LIF 解析 f-I 对照：`python benchmarks\lif_analytic.py` → `benchmarks/results/lif_analytic.json`（解析周期 `T = t_ref + tau_m ln((v_inf-v_reset)/(v_inf-v_th))`，仿真 ISI 相对误差 <1%）
@@ -60,7 +61,7 @@ spiking-lab/
 ├─ pyproject.toml
 ├─ verify.ps1                 # 一键校验：pytest（自动探测可用的 python / py -3 / python3）
 ├─ src/spiking_lab/           # 包源码（models / stdp / tasks / network / analysis）
-├─ tests/                     # pytest 测试（61 个，含 7 个可选 Brian2 跨校验 + 9 个 notebook 执行 + 1 个文档数字一致性校验 + 5 个稀疏网络测试）
+├─ tests/                     # pytest 测试（67 个，含 8 个可选 Brian2 跨校验 + 9 个 notebook 执行 + 1 个文档数字一致性校验 + 5 个稀疏网络测试 + 5 个电导网络测试）
 ├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
 ├─ docs/                      # 文章、讲稿
 └─ notebooks/                 # 中文 notebook 01–09
@@ -99,6 +100,7 @@ python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 - **假设 H1**：固定种子与显式刺激下，LIF/Izhikevich/HH 复现文献级发放特性（f-I 单调上升、HH 动作电位峰值 ~40 mV），STDP 复现时序依赖（前-后配对 LTP、后-前配对 LTD 方向），可作为全脑仿真（WBE）局部神经元节点的可复现保真度基线。
 - **结果（本地，可复现）**：f-I 曲线（`benchmarks/results/fi_curve.json`）中 LIF 在 I=0→2 nA 发放率由 0 升至 46 Hz、Izhikevich 由 0 升至 44 Hz、HH 由 0 升至 80 Hz；HH vmax=40.2 mV；STDP 单对 +10 ms → Δw≈+0.00607（LTP）；SNN 玩具任务线索 A+教师配对后 w_A 0.5→0.9673、线索 B 保持 0.5（测试 A 发放、B 不发放）。跨模拟器校验（`benchmarks/results/brian2_lif_crosscheck.json`）与 Brian2 2.11.0：LIF Euler 最大差 1.35e-13 mV（7/7 发放时间戳一致），Izhikevich v/u 最大差 4.92e-12 / 1.07e-14（10/10），HH RK4 最大差 8.52e-13 mV（7/7），AdEx Euler 最大差 v 2.77e-10 / w 1.02e-12（5/5）；STDP 单对 +10 ms/−10 ms 权重变化与 Brian2 event-driven 规则一致（Δw=+0.0060653 / −0.0063686，差 <1e-9）；HH RK4 在 I=10、20 ms 下 dt 从 0.05 减到 0.00625 ms，终值误差 2.27e-5→8.00e-9 mV，观测收敛阶 3.68/3.86/3.94（四阶），dt=0.1 ms 溢出。 LIF 解析 f-I：I=1.2–2.0 nA 仿真 ISI 与闭式解相对误差 <1%（0.5–0.6%），阈值以下（I≤1.0）不发放；网络级跨模拟器校验（`benchmarks/results/brian2_network_crosscheck.json`）80E+20I LIF 网络（300 ms, seed=0）与 Brian2 2.11.0 的 613/613 发放逐神经元时间戳一致（最大差 5.68e-14 ms）、逐神经元计数一致；网络统计指标（`benchmarks/results/brian2_network_stats_crosscheck.json`）平均发放率 20.4333 Hz、10 ms 分箱群体率直方图（30 箱）、逐神经元 Fano（均值 0.7957）与 ISI CV（99 个 ≥3 发放神经元，均值 0.0532）两端最大绝对差：平均率/直方图/Fano 为 0，ISI CV 为 6.38e-16（阈值 1e-9）。结论：H1 在本地数据上成立（尚缺外链与外部采用证据）。
 - **稀疏网络扩展（2027-01-01，`benchmarks/results/network_sparse_scaling.json`）**：`simulate_lif_network_sparse` 直接采样稀疏 CSR 连接（每个突触前神经元出度 ~ Binomial(N, p)，再均匀选互异突触后目标，分布等价于稠密版的独立 Bernoulli），内存 O(synapses) 而非 O(N²)。基准（100 ms，dt=0.1 ms，seed=0）：dense N=1000 权重存储 8,000,000 B、0.155 s、1803 发放；sparse N=10,000（8000E+2000I，p=0.02）nnz=1,999,379、权重存储 24,032,552 B、3.361 s、14,260 发放（时间为本机实测，会随机器波动；发放数与存储为确定性值）。同一权重矩阵下稀疏与稠密动力学逐发放时间戳完全一致（测试断言）。
+- **电导突触网络（2027-01-01，`benchmarks/results/brian2_conductance_crosscheck.json`）**：新增 `simulate_lif_network_conductance` / `_sparse`，突触电流由指数衰减电导与反转电位驱动（`tau_m dv/dt = -(v-v_rest) - r_m g_e (v-e_exc) - r_m g_i (v-e_inh) + r_m i_bg`，g 单位 µS，E_exc=0 mV，E_inh=-80 mV，tau_exc=5 ms，tau_inh=10 ms，g_exc=0.01 µS，g_inh=0.05 µS）。80E+20I（300 ms，seed=0）本机 753 发放，与 Brian2 2.11.0 753/753 逐神经元时间戳一致（最大差 5.68e-14 ms，逐神经元计数一致）；同权重稠密 vs 稀疏发放一致（测试断言）；40E+10I（200 ms，seed=0）基准 187 发放，移除抑制电导 g_inh=0 后 343 发放、移除兴奋电导 g_exc=0 后 135 发放，验证电导的驱动与分流方向。
 
 ## 原则
 
