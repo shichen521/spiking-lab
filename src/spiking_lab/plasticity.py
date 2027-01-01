@@ -28,6 +28,7 @@ reward-modulated or triplet STDP model.
 from __future__ import annotations
 
 import numpy as np
+from scipy import sparse
 
 from .network import _sample_network_weights, _validate_network_params
 
@@ -181,5 +182,153 @@ def simulate_lif_network_stdp(
         "v_final": v,
         "initial_weights": initial_weights,
         "weight_delta": weights - initial_weights,
+        "weight_updates": int(ever_changed.sum()),
+    }
+
+
+def simulate_lif_network_stdp_sparse(
+    n_exc: int = 80,
+    n_inh: int = 20,
+    p_connect: float = 0.1,
+    weight_exc: float = 0.1,
+    weight_inh: float = 0.5,
+    i_bg: float = 1.2,
+    duration: float = 300.0,
+    dt: float = 0.1,
+    tau_m: float = 20.0,
+    tau_syn: float = 5.0,
+    v_rest: float = -65.0,
+    v_reset: float = -70.0,
+    v_th: float = -55.0,
+    r_m: float = 10.0,
+    t_ref: float = 2.0,
+    seed: int = 0,
+    a_plus: float = 0.01,
+    a_minus: float = 0.0105,
+    tau_plus: float = 20.0,
+    tau_minus: float = 20.0,
+    w_min: float = 0.0,
+    w_max: float = 1.0,
+):
+    """Sparse-connectivity LIF network with online pair-based STDP.
+
+    Same dynamics and STDP rule as :func:`simulate_lif_network_stdp` and the
+    same CSR sampling as
+    :func:`spiking_lab.network.simulate_lif_network_sparse`. Connectivity is
+    stored as a CSR matrix (``weights[pre, post]``); only originally existing
+    excitatory edges (``pre < n_exc`` with positive initial weight) are
+    plastic. ``weights``, ``initial_weights`` and ``weight_delta`` are CSR
+    matrices, and ``weight_updates`` counts distinct plastic edges whose value
+    changed at least once.
+    """
+    _validate_network_params(
+        n_exc,
+        n_inh,
+        p_connect,
+        weight_exc,
+        weight_inh,
+        duration,
+        dt,
+        tau_m,
+        tau_syn,
+        t_ref,
+    )
+    _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max)
+
+    n_total = n_exc + n_inh
+    weights = _sample_network_weights(
+        n_exc,
+        n_inh,
+        p_connect,
+        weight_exc,
+        weight_inh,
+        seed,
+        sparse_weights=True,
+    )
+    weights = sparse.csr_matrix(weights, dtype=float)
+    weights.sum_duplicates()
+    weights.sort_indices()
+    row_of_data = np.repeat(np.arange(n_total), np.diff(weights.indptr))
+    col_of_data = weights.indices.astype(int, copy=True)
+    exc_edge = (row_of_data < n_exc) & (weights.data > 0)
+    weights.data[exc_edge] = np.clip(weights.data[exc_edge], w_min, w_max)
+    e_rows = row_of_data[exc_edge]
+    e_cols = col_of_data[exc_edge]
+    e_data_pos = np.nonzero(exc_edge)[0]
+    initial_weights = weights.copy()
+    ever_changed = np.zeros(e_rows.size, dtype=bool)
+
+    n_steps = int(round(duration / dt))
+    decay = np.exp(-dt / tau_syn)
+    decay_pre = np.exp(-dt / tau_plus)
+    decay_post = np.exp(-dt / tau_minus)
+    ref_steps = int(round(t_ref / dt))
+
+    v = np.full(n_total, float(v_rest))
+    i_syn = np.zeros(n_total, dtype=float)
+    ref = np.zeros(n_total, dtype=int)
+    pre_trace = np.zeros(n_exc, dtype=float)
+    post_trace = np.zeros(n_total, dtype=float)
+
+    spike_neurons = []
+    spike_times = []
+    counts = np.zeros(n_total, dtype=int)
+
+    for step in range(n_steps):
+        pre_trace *= decay_pre
+        post_trace *= decay_post
+
+        active = ref == 0
+        if np.any(active):
+            dv = dt / tau_m * (
+                -(v[active] - v_rest) + r_m * (i_bg + i_syn[active])
+            )
+            v[active] += dv
+        spiked = active & (v >= v_th)
+        if np.any(spiked):
+            idx = np.nonzero(spiked)[0]
+            spike_neurons.append(idx)
+            spike_times.append(np.full(idx.size, step * dt))
+            counts[idx] += 1
+            v[idx] = v_reset
+            ref[idx] = ref_steps
+
+        # Synaptic transmission uses the weights before this step's update.
+        i_syn = i_syn * decay + spiked.astype(float) @ weights
+
+        if np.any(spiked):
+            post_spiked = spiked.astype(float)
+            if e_rows.size:
+                ltp = a_plus * pre_trace[e_rows] * post_spiked[e_cols]
+                ltd = a_minus * spiked[e_rows].astype(float) * post_trace[e_cols]
+                old = weights.data[e_data_pos]
+                new = np.clip(old + (ltp - ltd), w_min, w_max)
+                changed = new != old
+                if np.any(changed):
+                    ever_changed |= changed
+                    weights.data[e_data_pos] = new
+            pre_trace += spiked[:n_exc]
+            post_trace += post_spiked
+
+        ref[ref > 0] -= 1
+
+    if spike_neurons:
+        spike_neurons_arr = np.concatenate(spike_neurons).astype(int)
+        spike_times_arr = np.concatenate(spike_times).astype(float)
+    else:
+        spike_neurons_arr = np.array([], dtype=int)
+        spike_times_arr = np.array([], dtype=float)
+
+    rates = counts / (duration / 1000.0)
+    weight_delta = (weights - initial_weights).tocsr()
+    return {
+        "spike_times": spike_times_arr,
+        "spike_neurons": spike_neurons_arr,
+        "rates": rates,
+        "counts": counts,
+        "weights": weights,
+        "v_final": v,
+        "initial_weights": initial_weights,
+        "weight_delta": weight_delta,
         "weight_updates": int(ever_changed.sum()),
     }
