@@ -2,7 +2,7 @@
 
 公开可复现的脉冲神经网络（SNN）建模实验室：**LIF / Izhikevich / AdEx / HH + STDP**，固定随机种子，中文 notebook + tests + CI + 一键校验。
 
-> 状态：**W1–2 本地完成（2026-12-25）**；**2027-01-01 增补网络级 Brian2 跨模拟器校验、统计指标对照、边界回归、稀疏 CSR 网络、电导突触网络、在线网络级 STDP（稠密、稀疏 CSR、稠密电导、稀疏电导 CSR）与网络 STDP 诊断图（89 tests）**：9 个中文 notebook + 89 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；GitHub 仓库已公开：https://github.com/shichen521/spiking-lab （CI `51895097543` / `51895097914` 均 success，旧提交；本轮提交未 push）；Release v0.1.0：https://github.com/shichen521/spiking-lab/releases/tag/v0.1.0 （wheel + sdist 附件）。
+> 状态：**W1–2 本地完成（2026-12-25）**；**2027-01-01 增补网络级 Brian2 跨模拟器校验、统计指标对照、边界回归、稀疏 CSR 网络、电导突触网络、在线网络级 STDP（稠密、稀疏 CSR、稠密电导、稀疏电导 CSR）、网络 STDP 诊断图；稠密/稀疏电导网络 STDP 共用同一动力学核心并加同矩阵等价测试（90 tests）**：9 个中文 notebook + 90 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；GitHub 仓库已公开：https://github.com/shichen521/spiking-lab （CI `51895097543` / `51895097914` 均 success，旧提交；本轮提交未 push）；Release v0.1.0：https://github.com/shichen521/spiking-lab/releases/tag/v0.1.0 （wheel + sdist 附件）。
 
 ## 快速结果（固定种子/参数，可由 `verify.ps1` 复现）
 
@@ -34,6 +34,7 @@
 - 电导型在线网络级 STDP 演示（稠密电导 LIF 80E+20I，300 ms，seed=0）：`python benchmarks\network_conductance_stdp_demo.py` → `benchmarks/results/network_conductance_stdp_demo.json`：存储 1,033 个突触（830 个可塑兴奋性突触）；基线 753 发放（25.10 Hz）→ STDP 777 发放（25.90 Hz）；820 个已有兴奋性突触改变（485 增强 / 335 减弱，max|Δw|=0.007635 µS，sum Δw=0.31893 µS），抑制权重不变、无新连接、权重限幅有效、delta 一致。
 - 稀疏电导型在线网络级 STDP 演示（稀疏 CSR 电导 LIF 80E+20I，300 ms，seed=0）：`python benchmarks\network_conductance_stdp_sparse_demo.py` → `benchmarks/results/network_conductance_stdp_sparse_demo.json`：存储 1,052 个突触（813 个可塑兴奋性突触）；基线 558 发放（18.60 Hz）→ STDP 559 发放（18.63 Hz）；751 个已有兴奋性突触改变（464 增强 / 287 减弱，max|Δw|=0.007823 µS，sum Δw=0.21747 µS），抑制权重不变、无新连接、权重限幅有效、delta 一致、CSR 格式。
 - 网络 STDP 诊断图（稠密/稀疏电导）：`python benchmarks\plot_results.py` → `docs/images/network_conductance_stdp_diagnostics.png` 与 `docs/images/network_conductance_stdp_sparse_diagnostics.png`（每个网络 2×2：baseline/STDP 发放栅格、10 ms 群体发放率、初始 vs STDP 后可塑兴奋性权重直方图；数据来自两份电导 STDP benchmark JSON 的 `diagnostics` 数组，`tests/test_network_stdp_diagnostics.py` 校验数组与汇总一致）。
+- 电导 STDP 共享核心（2027-01-01 Round 15）：`simulate_lif_network_conductance_stdp` 与 `simulate_lif_network_conductance_stdp_sparse` 校验/采样后都委托 `spiking_lab.plasticity._simulate_conductance_stdp_dynamics(weights, ...)`；同一峰值电导权重矩阵的 dense `ndarray` 与 CSR 副本核心结果逐发放/逐权重/逐计数一致（测试断言：零学习幅值与默认学习幅值两组，CSR 路径返回 CSR）。稠密公开接口与原实现一致；稀疏公开接口仍返回 CSR。
 - 时间步收敛（HH RK4）：`python benchmarks\dt_convergence.py` → `benchmarks/results/dt_convergence.json`
 - AdEx 适应：`python benchmarks\adex_adaptation.py` → `benchmarks/results/adex_adaptation.{md,json}`（I=0–900 pA，b=0 vs b=80.5 pA）
 - LIF 解析 f-I 对照：`python benchmarks\lif_analytic.py` → `benchmarks/results/lif_analytic.json`（解析周期 `T = t_ref + tau_m ln((v_inf-v_reset)/(v_inf-v_th))`，仿真 ISI 相对误差 <1%）
@@ -68,7 +69,7 @@ spiking-lab/
 ├─ pyproject.toml
 ├─ verify.ps1                 # 一键校验：pytest（自动探测可用的 python / py -3 / python3）
 ├─ src/spiking_lab/           # 包源码（models / stdp / tasks / network / plasticity / analysis）
-├─ tests/                     # pytest 测试（89 个，含 8 个可选 Brian2 跨校验 + 9 个 notebook 执行 + 1 个文档数字一致性校验 + 5 个稀疏网络测试 + 5 个电导网络测试 + 21 个网络级 STDP 测试：稠密电流 6 + 稀疏电流 5 + 电导 5 + 稀疏电导 5 + 1 个网络 STDP 诊断数据一致性测试）
+├─ tests/                     # pytest 测试（90 个，含 8 个可选 Brian2 跨校验 + 9 个 notebook 执行 + 1 个文档数字一致性校验 + 5 个稀疏网络测试 + 5 个电导网络测试 + 23 个网络级 STDP 测试：稠密电流 6 + 稀疏电流 5 + 电导 6（含共享核心同矩阵稠密/CSR 等价）+ 稀疏电导 5 + 1 个网络 STDP 诊断数据一致性测试）
 ├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
 ├─ docs/                      # 文章、讲稿
 └─ notebooks/                 # 中文 notebook 01–09
@@ -113,6 +114,7 @@ python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 - **电导型在线网络级 STDP（2027-01-01，`benchmarks/results/network_conductance_stdp_demo.json`）**：`spiking_lab.plasticity.simulate_lif_network_conductance_stdp` 把同一在线配对型 STDP 规则接到稠密电导型 LIF 网络（µS 电导、反转电位 `E_exc=0 mV` / `E_inh=-80 mV`；默认 `a_plus=0.001 µS`、`a_minus=0.00105 µS`、`tau_plus=tau_minus=20 ms`、`w∈[0,0.1] µS`；仅已有正权兴奋性连接可塑，抑制固定、不新建连接、限幅有效）。80E+20I（300 ms，seed=0）：存储 1,033 个突触（830 个可塑兴奋性突触）；基线 753 发放（25.10 Hz）→ STDP 777 发放（25.90 Hz）；820 个兴奋性突触改变（485 增强 / 335 减弱，max|Δw|=0.007635 µS，sum Δw=0.31893 µS），抑制权重不变、无新连接、权重限幅有效、`weight_delta` 与 `weights - initial_weights` 一致；零学习幅值时与 `simulate_lif_network_conductance` 逐发放/逐权重/`v_final` 完全一致（测试断言）。限制：未实现 triplet/奖赏调制/结构可塑性。
 - **稀疏电导型在线网络级 STDP（2027-01-01，`benchmarks/results/network_conductance_stdp_sparse_demo.json`）**：`spiking_lab.plasticity.simulate_lif_network_conductance_stdp_sparse` 把同一在线配对型 STDP 规则接到稀疏 CSR 电导型 LIF 网络（`weights`/`initial_weights`/`weight_delta` 均为 CSR；默认 `a_plus=0.001 µS`、`a_minus=0.00105 µS`、`tau_plus=tau_minus=20 ms`、`w∈[0,0.1] µS`；仅已有正权兴奋性连接可塑，抑制固定、不新建连接、限幅有效）。80E+20I（300 ms，seed=0）：存储 1,052 个突触（813 个可塑兴奋性突触）；基线 558 发放（18.60 Hz）→ STDP 559 发放（18.63 Hz）；751 个兴奋性突触改变（464 增强 / 287 减弱，max|Δw|=0.007823 µS，sum Δw=0.21747 µS），抑制权重不变、无新连接、权重限幅有效、`weight_delta` 与 `weights - initial_weights` 一致；零学习幅值时与 `simulate_lif_network_conductance_sparse` 逐发放/逐权重/`v_final` 完全一致（测试断言）。限制：未实现 triplet/奖赏调制/结构可塑性。
 - **网络 STDP 诊断图（2027-01-01，`benchmarks/plot_results.py`）**：`docs/images/network_conductance_stdp_diagnostics.png` 与 `docs/images/network_conductance_stdp_sparse_diagnostics.png`，每个网络 2×2 面板：baseline/STDP 发放栅格（753→777、558→559 发放）、10 ms 分箱群体发放率（Hz）、初始 vs STDP 后可塑兴奋性权重直方图（µS；稠密 830 个可塑兴奋性突触中 820 个改变，稀疏 813 个中 751 个改变）。两份电导 STDP benchmark JSON 内嵌 `diagnostics` 数组（发放时间/神经元索引、初始/最终权重），`tests/test_network_stdp_diagnostics.py`（1 test）校验诊断数组与汇总计数/改变数/权重统计一致。
+- **电导 STDP 共享核心（2027-01-01 Round 15，`src/spiking_lab/plasticity.py`）**：`simulate_lif_network_conductance_stdp` 与 `simulate_lif_network_conductance_stdp_sparse` 的验证与采样后都调用 `_simulate_conductance_stdp_dynamics(weights, ...)`；同一 `initial_weights` 矩阵（dense `ndarray` vs `scipy.sparse.csr_matrix`）在零学习幅值与默认电导 STDP 参数下逐发放时间戳/神经元/计数/权重/初始权重/`weight_delta` 完全一致（CSR 路径的权重/初始/增量均为 CSR）。新增 `test_conductance_stdp_core_dense_and_csr_match_on_same_weights`；公开稠密函数与共享核心结果一致；Round 14 的 89 个测试全部回归通过，共 90 passed。限制：共享核心仅覆盖电导型稠密/稀疏两条路径，电流型两条 STDP 仍各自实现。
 
 ## 原则
 
