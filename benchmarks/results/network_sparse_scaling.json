@@ -1,0 +1,79 @@
+{
+  "description": "Dense vs sparse CSR LIF network, duration=100 ms, dt=0.1 ms, seed=0",
+  "dense": [
+    {
+      "neurons": 100,
+      "n_exc": 80,
+      "n_inh": 20,
+      "p_connect": 0.1,
+      "nnz": 1033,
+      "weight_storage_bytes": 80000,
+      "spikes": 185,
+      "spiking_neurons": 100,
+      "mean_rate_hz": 18.5,
+      "wall_time_s": 0.0083
+    },
+    {
+      "neurons": 500,
+      "n_exc": 400,
+      "n_inh": 100,
+      "p_connect": 0.05,
+      "nnz": 12371,
+      "weight_storage_bytes": 2000000,
+      "spikes": 891,
+      "spiking_neurons": 500,
+      "mean_rate_hz": 17.82,
+      "wall_time_s": 0.0287
+    },
+    {
+      "neurons": 1000,
+      "n_exc": 800,
+      "n_inh": 200,
+      "p_connect": 0.02,
+      "nnz": 20030,
+      "weight_storage_bytes": 8000000,
+      "spikes": 1803,
+      "spiking_neurons": 1000,
+      "mean_rate_hz": 18.03,
+      "wall_time_s": 0.1551
+    }
+  ],
+  "sparse": [
+    {
+      "neurons": 500,
+      "n_exc": 400,
+      "n_inh": 100,
+      "p_connect": 0.05,
+      "nnz": 12759,
+      "weight_storage_bytes": 155112,
+      "spikes": 889,
+      "spiking_neurons": 500,
+      "mean_rate_hz": 17.78,
+      "wall_time_s": 0.0261
+    },
+    {
+      "neurons": 2500,
+      "n_exc": 2000,
+      "n_inh": 500,
+      "p_connect": 0.02,
+      "nnz": 124473,
+      "weight_storage_bytes": 1503680,
+      "spikes": 4304,
+      "spiking_neurons": 2500,
+      "mean_rate_hz": 17.216,
+      "wall_time_s": 0.1083
+    },
+    {
+      "neurons": 10000,
+      "n_exc": 8000,
+      "n_inh": 2000,
+      "p_connect": 0.02,
+      "nnz": 1999379,
+      "weight_storage_bytes": 24032552,
+      "spikes": 14260,
+      "spiking_neurons": 10000,
+      "mean_rate_hz": 14.26,
+      "wall_time_s": 3.3614
+    }
+  ]
+}
