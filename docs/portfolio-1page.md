@@ -21,7 +21,7 @@
 | 网络统计指标 | 同一网络 10 ms 分箱：平均发放率 20.4333 Hz、30 箱群体率直方图、逐神经元 Fano 均值 0.7957、ISI CV 均值 0.0532（99 个 ≥3 发放神经元）；ours vs Brian2 最大绝对差：平均率/直方图/Fano 为 0，ISI CV 6.38e-16（阈值 1e-9） |
 | 数值稳定性 | HH dt 收敛阶 3.68/3.86/3.94（期望 4）；dt=0.1 发散（误差曲线边界） |
 | SNN 玩具任务 | 60 次线索 A + 教师配对 → w=[0.9673, 0.5]；A 发放 [10.0] ms，B 不发放 |
-| 发布 | `python -m build` → wheel 9,816 B / sdist 48,760 B；sdist 解压后 pytest 55 passed（发布时）；干净安装 wheel 后 import OK (0.1.0) |
+| 发布 | 当前树重建（2027-01-01）：`python -m build --no-isolation` → wheel 10,077 B / sdist 69,651 B；sdist 解压后 pytest **56 passed**；干净 `--system-site-packages` venv 安装 wheel 后 import OK（0.1.0，来自 site-packages）。首轮 sdist 因 `MANIFEST.in` 未含 `docs/` 使文档一致性测试失败，已补 `recursive-include docs *.md` 修复 |
 
 ## 交付物
 

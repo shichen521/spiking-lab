@@ -37,7 +37,7 @@ jobs:
           python -m build
       - name: Verify sdist contents
         run: |
-          python -c "import tarfile,glob; t=tarfile.open(glob.glob('dist/*.tar.gz')[0]); names=[m.name for m in t.getmembers()]; assert any('notebooks/01-lif.ipynb' in n for n in names); assert any('benchmarks/dt_convergence.py' in n for n in names); print('sdist contents ok')"
+          python -c "import tarfile,glob; t=tarfile.open(glob.glob('dist/*.tar.gz')[0]); names=[m.name for m in t.getmembers()]; assert any('notebooks/01-lif.ipynb' in n for n in names); assert any('benchmarks/dt_convergence.py' in n for n in names); assert any('docs/model-card.md' in n for n in names); assert any('docs/portfolio-1page.md' in n for n in names); print('sdist contents ok')"
       - name: Install wheel and smoke-test
         run: |
           python -m pip install dist/*.whl
