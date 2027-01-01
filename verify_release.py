@@ -124,8 +124,10 @@ def _smoke_code() -> str:
             "    n_exc=15, n_inh=15, p_connect=0.3, duration=50.0, seed=0,",
             "    a_plus=0.0, a_minus=0.0)",
             "expected = {'weights', 'initial_weights', 'weight_delta', 'weight_updates', "
-            "'spike_times', 'spike_neurons', 'v_final', 'counts', 'rates'}",
+            "'spike_times', 'spike_neurons', 'v_final', 'counts', 'rates', "
+            "'homeostasis_events'}",
             "assert set(res) == expected, sorted(res)",
+            "assert res['homeostasis_events'] == []",
             "weights = res['weights']",
             "assert getattr(weights, 'format', None) == 'csr'",
             "assert tuple(weights.shape) == (30, 30)",

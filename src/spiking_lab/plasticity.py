@@ -30,6 +30,7 @@ from __future__ import annotations
 import numpy as np
 from scipy import sparse
 
+from .homeostasis import homeostatic_synaptic_scaling
 from .network import (
     _sample_network_weights,
     _validate_conductance_params,
@@ -44,6 +45,38 @@ def _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max):
         raise ValueError("tau_plus and tau_minus must be positive")
     if w_min < 0 or w_min > w_max:
         raise ValueError("weights bounds must satisfy 0 <= w_min <= w_max")
+
+
+def _validate_homeostasis_goal(
+    homeostasis_interval,
+    homeostasis_target_mean,
+    dt,
+    w_min,
+    w_max,
+):
+    """Validate optional online homeostatic scaling settings.
+
+    Returns ``(steps_per_interval, target_mean)`` or ``(None, None)`` when
+    both settings are left as ``None`` (homeostasis disabled).
+    """
+    if homeostasis_interval is None and homeostasis_target_mean is None:
+        return None, None
+    if (homeostasis_interval is None) != (homeostasis_target_mean is None):
+        raise ValueError(
+            "homeostasis_interval and homeostasis_target_mean must be set together"
+        )
+    interval = float(homeostasis_interval)
+    target = float(homeostasis_target_mean)
+    if not np.isfinite(interval) or interval <= 0.0:
+        raise ValueError("homeostasis_interval must be finite and positive")
+    if not np.isfinite(target) or target <= 0.0:
+        raise ValueError("homeostasis_target_mean must be finite and positive")
+    if target < w_min or target > w_max:
+        raise ValueError("homeostasis_target_mean must lie within [w_min, w_max]")
+    steps = int(round(interval / dt))
+    if steps < 1 or abs(steps * dt - interval) > 1e-9 * max(1.0, interval):
+        raise ValueError("homeostasis_interval must be a positive multiple of dt")
+    return steps, target
 
 
 def _simulate_conductance_stdp_dynamics(
@@ -233,6 +266,8 @@ def _simulate_stdp_dynamics(
     tau_minus,
     w_min,
     w_max,
+    homeostasis_interval=None,
+    homeostasis_target_mean=None,
 ):
     """Shared current-based LIF dynamics for dense or scipy.sparse STDP weights.
 
@@ -242,6 +277,13 @@ def _simulate_stdp_dynamics(
     update; only storage and masking of plastic excitatory edges differ.
     Inputs are validated by the public wrappers. Dense inputs return dense
     arrays; sparse inputs return CSR weight matrices.
+
+    When ``homeostasis_interval`` (ms) and ``homeostasis_target_mean`` (mean of
+    the existing positive E->E weights) are both given, multiplicative
+    homeostatic scaling is applied to the E->E block at the end of every
+    interval boundary step (t = interval, 2*interval, ...), after that step's
+    STDP update. Scaling affects synaptic transmission from the next step on.
+    Each scaling event is recorded in the returned ``homeostasis_events`` list.
     """
     is_sparse = sparse.issparse(weights)
     if is_sparse:
@@ -269,6 +311,14 @@ def _simulate_stdp_dynamics(
         ever_changed = np.zeros_like(exc_mask, dtype=bool)
 
     n_steps = int(round(duration / dt))
+    homeo_steps, homeo_target = _validate_homeostasis_goal(
+        homeostasis_interval,
+        homeostasis_target_mean,
+        dt,
+        w_min,
+        w_max,
+    )
+    homeostasis_events = []
     decay = np.exp(-dt / tau_syn)
     decay_pre = np.exp(-dt / tau_plus)
     decay_post = np.exp(-dt / tau_minus)
@@ -338,6 +388,27 @@ def _simulate_stdp_dynamics(
 
         ref[ref > 0] -= 1
 
+        if homeo_steps is not None and (step + 1) % homeo_steps == 0:
+            scaled = homeostatic_synaptic_scaling(
+                weights,
+                n_exc,
+                homeo_target,
+                weight_min=w_min,
+                weight_max=w_max,
+            )
+            weights = scaled["weights"]
+            homeostasis_events.append(
+                {
+                    "time_ms": float(round((step + 1) * dt, 9)),
+                    "step": int(step + 1),
+                    "mean_before": float(scaled["mean_before"]),
+                    "mean_after": float(scaled["mean_after"]),
+                    "scale": float(scaled["scale"]),
+                    "n_scaled": int(scaled["n_scaled"]),
+                    "n_clipped": int(scaled["n_clipped"]),
+                }
+            )
+
     if spike_neurons:
         spike_neurons_arr = np.concatenate(spike_neurons).astype(int)
         spike_times_arr = np.concatenate(spike_times).astype(float)
@@ -360,6 +431,7 @@ def _simulate_stdp_dynamics(
         "initial_weights": initial_weights,
         "weight_delta": weight_delta,
         "weight_updates": int(ever_changed.sum()),
+        "homeostasis_events": homeostasis_events,
     }
 
 
@@ -386,6 +458,8 @@ def simulate_lif_network_stdp(
     tau_minus: float = 20.0,
     w_min: float = 0.0,
     w_max: float = 1.0,
+    homeostasis_interval: float | None = None,
+    homeostasis_target_mean: float | None = None,
 ):
     """Simulate a dense LIF network with online pair-based STDP.
 
@@ -396,9 +470,18 @@ def simulate_lif_network_stdp(
     ``[w_min, w_max]`` before the simulation; connections with zero initial
     weight stay silent and are not created by plasticity.
 
+    Optional online homeostatic scaling: when both ``homeostasis_interval``
+    (ms) and ``homeostasis_target_mean`` are given, the positive E->E weights
+    are multiplicatively rescaled to the target mean at the end of every
+    interval boundary step, after that step's STDP update. ``homeostasis_interval``
+    must be a positive multiple of ``dt`` and ``homeostasis_target_mean`` must
+    lie within ``[w_min, w_max]`` and be positive. E->I and inhibitory weights
+    are never scaled.
+
     Returns the same keys as :func:`simulate_lif_network` plus
     ``initial_weights``, ``weight_delta`` and ``weight_updates`` (the number of
-    synaptic weight values changed at least once).
+    synaptic weight values changed at least once) and ``homeostasis_events``
+    (one dict per scaling event, empty when homeostasis is disabled).
     """
     _validate_network_params(
         n_exc,
@@ -413,6 +496,9 @@ def simulate_lif_network_stdp(
         t_ref,
     )
     _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max)
+    _validate_homeostasis_goal(
+        homeostasis_interval, homeostasis_target_mean, dt, w_min, w_max
+    )
 
     weights = _sample_network_weights(
         n_exc,
@@ -443,6 +529,8 @@ def simulate_lif_network_stdp(
         tau_minus=tau_minus,
         w_min=w_min,
         w_max=w_max,
+        homeostasis_interval=homeostasis_interval,
+        homeostasis_target_mean=homeostasis_target_mean,
     )
 
 
@@ -559,6 +647,8 @@ def simulate_lif_network_stdp_sparse(
     tau_minus: float = 20.0,
     w_min: float = 0.0,
     w_max: float = 1.0,
+    homeostasis_interval: float | None = None,
+    homeostasis_target_mean: float | None = None,
 ):
     """Sparse-connectivity LIF network with online pair-based STDP.
 
@@ -570,6 +660,13 @@ def simulate_lif_network_stdp_sparse(
     plastic. ``weights``, ``initial_weights`` and ``weight_delta`` are CSR
     matrices, and ``weight_updates`` counts distinct plastic edges whose value
     changed at least once.
+
+    Optional online homeostatic scaling follows
+    :func:`simulate_lif_network_stdp`: when both ``homeostasis_interval`` (ms)
+    and ``homeostasis_target_mean`` are given, existing positive E->E weights
+    are multiplicatively rescaled to the target mean at the end of every
+    interval boundary step; CSR sparsity is preserved. Scaling events are
+    returned in ``homeostasis_events``.
     """
     _validate_network_params(
         n_exc,
@@ -584,6 +681,9 @@ def simulate_lif_network_stdp_sparse(
         t_ref,
     )
     _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max)
+    _validate_homeostasis_goal(
+        homeostasis_interval, homeostasis_target_mean, dt, w_min, w_max
+    )
 
     weights = _sample_network_weights(
         n_exc,
@@ -614,6 +714,8 @@ def simulate_lif_network_stdp_sparse(
         tau_minus=tau_minus,
         w_min=w_min,
         w_max=w_max,
+        homeostasis_interval=homeostasis_interval,
+        homeostasis_target_mean=homeostasis_target_mean,
     )
 
 
