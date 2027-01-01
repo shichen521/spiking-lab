@@ -2,9 +2,10 @@
 
 import numpy as np
 import pytest
+from scipy import sparse
 
-from spiking_lab.network import simulate_lif_network
-from spiking_lab.plasticity import simulate_lif_network_stdp
+from spiking_lab.network import _sample_network_weights, simulate_lif_network
+from spiking_lab.plasticity import _simulate_stdp_dynamics, simulate_lif_network_stdp
 
 SMALL = dict(n_exc=40, n_inh=10, p_connect=0.1, duration=150.0, dt=0.1, seed=0)
 
@@ -91,3 +92,46 @@ def test_invalid_stdp_parameters_raise_value_error():
     ]:
         with pytest.raises(ValueError):
             simulate_lif_network_stdp(**SMALL, **overrides)
+
+
+def test_stdp_core_dense_and_csr_match_on_same_weights():
+    base = _sample_network_weights(
+        SMALL["n_exc"],
+        SMALL["n_inh"],
+        SMALL["p_connect"],
+        0.1,
+        0.5,
+        SMALL["seed"],
+        sparse_weights=False,
+    )
+    common = dict(
+        n_exc=SMALL["n_exc"],
+        n_inh=SMALL["n_inh"],
+        i_bg=1.2,
+        duration=SMALL["duration"],
+        dt=SMALL["dt"],
+        tau_m=20.0,
+        tau_syn=5.0,
+        v_rest=-65.0,
+        v_reset=-70.0,
+        v_th=-55.0,
+        r_m=10.0,
+        t_ref=2,
+        tau_plus=20.0,
+        tau_minus=20.0,
+        w_min=0.0,
+        w_max=1.0,
+    )
+    for amplitudes in ({"a_plus": 0.0, "a_minus": 0.0}, {"a_plus": 0.01, "a_minus": 0.0105}):
+        dense = _simulate_stdp_dynamics(base.copy(), **common, **amplitudes)
+        crs = _simulate_stdp_dynamics(sparse.csr_matrix(base.copy()), **common, **amplitudes)
+        assert isinstance(dense["weights"], np.ndarray)
+        assert sparse.isspmatrix_csr(crs["weights"])
+        for key in ("spike_times", "spike_neurons", "counts"):
+            assert np.array_equal(dense[key], crs[key])
+        assert dense["weight_updates"] == crs["weight_updates"]
+        for key in ("rates", "v_final", "initial_weights", "weight_delta", "weights"):
+            dense_value = dense[key]
+            crs_value = crs[key].toarray() if sparse.issparse(crs[key]) else crs[key]
+            np.testing.assert_allclose(dense_value, crs_value, rtol=1e-12, atol=1e-12)
+        assert np.allclose(crs["weight_delta"].toarray(), crs["weights"].toarray() - base)
