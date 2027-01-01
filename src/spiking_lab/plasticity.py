@@ -21,8 +21,15 @@ one pre-synaptic trace ``x`` and one post-synaptic trace ``y``:
 Traces are decayed before a step's spike detection and incremented after the
 weight update, so spikes in the same time step (zero-lag pairs) produce no
 change. This is a minimal online realization of the pair rule in
-:mod:`spiking_lab.stdp` for a recurrent network; it is not a full
-reward-modulated or triplet STDP model.
+:mod:`spiking_lab.stdp` for a recurrent network.
+
+The current-based dense and sparse functions optionally enable the all-to-all
+triplet rule of Pfister and Gerstner (2006): two slow traces (pre ``r2`` with
+``tau_plus_triplet``, post ``o2`` with ``tau_minus_triplet``) add the
+two-pre/one-post and one-pre/two-post contributions ``a3_plus`` and
+``a3_minus`` on top of the pair terms ``a_plus`` and ``a_minus``. With the
+triplet amplitudes left at ``None`` the pair-only behaviour is unchanged.
+Reward-modulated STDP and structural plasticity are still not implemented.
 """
 
 from __future__ import annotations
@@ -45,6 +52,34 @@ def _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max):
         raise ValueError("tau_plus and tau_minus must be positive")
     if w_min < 0 or w_min > w_max:
         raise ValueError("weights bounds must satisfy 0 <= w_min <= w_max")
+
+
+def _validate_triplet_params(
+    a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
+):
+    """Validate optional all-to-all triplet STDP settings.
+
+    Returns ``True`` when triplet terms are enabled (both ``a3_plus`` and
+    ``a3_minus`` given) and ``False`` when both are ``None`` (pair-only mode).
+    """
+    if a3_plus is None and a3_minus is None:
+        return False
+    if (a3_plus is None) != (a3_minus is None):
+        raise ValueError("a3_plus and a3_minus must be set together")
+    a3p = float(a3_plus)
+    a3m = float(a3_minus)
+    if not np.isfinite(a3p) or not np.isfinite(a3m) or a3p < 0.0 or a3m < 0.0:
+        raise ValueError("a3_plus and a3_minus must be finite and non-negative")
+    if (
+        not np.isfinite(tau_plus_triplet)
+        or not np.isfinite(tau_minus_triplet)
+        or tau_plus_triplet <= 0.0
+        or tau_minus_triplet <= 0.0
+    ):
+        raise ValueError(
+            "tau_plus_triplet and tau_minus_triplet must be finite and positive"
+        )
+    return True
 
 
 def _validate_homeostasis_goal(
@@ -307,6 +342,10 @@ def _simulate_stdp_dynamics(
     w_max,
     homeostasis_interval=None,
     homeostasis_target_mean=None,
+    a3_plus=None,
+    a3_minus=None,
+    tau_plus_triplet=101.0,
+    tau_minus_triplet=110.0,
 ):
     """Shared current-based LIF dynamics for dense or scipy.sparse STDP weights.
 
@@ -323,7 +362,16 @@ def _simulate_stdp_dynamics(
     interval boundary step (t = interval, 2*interval, ...), after that step's
     STDP update. Scaling affects synaptic transmission from the next step on.
     Each scaling event is recorded in the returned ``homeostasis_events`` list.
+
+    With ``a3_plus`` and ``a3_minus`` both given, the all-to-all triplet terms
+    are enabled: the pair traces use ``tau_plus`` / ``tau_minus``, the slow
+    pre trace uses ``tau_plus_triplet`` and the slow post trace uses
+    ``tau_minus_triplet``. Triplet traces are decayed before spike detection
+    and incremented after the weight update, like the pair traces.
     """
+    triplet = _validate_triplet_params(
+        a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
+    )
     is_sparse = sparse.issparse(weights)
     if is_sparse:
         weights = sparse.csr_matrix(weights, dtype=float)
@@ -361,6 +409,9 @@ def _simulate_stdp_dynamics(
     decay = np.exp(-dt / tau_syn)
     decay_pre = np.exp(-dt / tau_plus)
     decay_post = np.exp(-dt / tau_minus)
+    if triplet:
+        decay_pre_slow = np.exp(-dt / tau_plus_triplet)
+        decay_post_slow = np.exp(-dt / tau_minus_triplet)
     ref_steps = int(round(t_ref / dt))
 
     v = np.full(n_total, float(v_rest))
@@ -368,6 +419,9 @@ def _simulate_stdp_dynamics(
     ref = np.zeros(n_total, dtype=int)
     pre_trace = np.zeros(n_exc, dtype=float)
     post_trace = np.zeros(n_total, dtype=float)
+    if triplet:
+        pre_trace_slow = np.zeros(n_exc, dtype=float)
+        post_trace_slow = np.zeros(n_total, dtype=float)
 
     spike_neurons = []
     spike_times = []
@@ -376,6 +430,9 @@ def _simulate_stdp_dynamics(
     for step in range(n_steps):
         pre_trace *= decay_pre
         post_trace *= decay_post
+        if triplet:
+            pre_trace_slow *= decay_pre_slow
+            post_trace_slow *= decay_post_slow
 
         active = ref == 0
         if np.any(active):
@@ -400,12 +457,24 @@ def _simulate_stdp_dynamics(
             post_spiked = spiked.astype(float)
             if is_sparse:
                 if e_rows.size:
-                    ltp = a_plus * pre_trace[e_rows] * post_spiked[e_cols]
-                    ltd = (
-                        a_minus
-                        * spiked[e_rows].astype(float)
-                        * post_trace[e_cols]
-                    )
+                    if triplet:
+                        ltp = (
+                            post_spiked[e_cols]
+                            * pre_trace[e_rows]
+                            * (a_plus + a3_plus * post_trace_slow[e_cols])
+                        )
+                        ltd = (
+                            spiked[e_rows].astype(float)
+                            * post_trace[e_cols]
+                            * (a_minus + a3_minus * pre_trace_slow[e_rows])
+                        )
+                    else:
+                        ltp = a_plus * pre_trace[e_rows] * post_spiked[e_cols]
+                        ltd = (
+                            a_minus
+                            * spiked[e_rows].astype(float)
+                            * post_trace[e_cols]
+                        )
                     old = weights.data[e_data_pos]
                     new = np.clip(old + (ltp - ltd), w_min, w_max)
                     changed = new != old
@@ -413,8 +482,21 @@ def _simulate_stdp_dynamics(
                         ever_changed |= changed
                         weights.data[e_data_pos] = new
             else:
-                ltp = a_plus * np.outer(pre_trace, post_spiked)
-                ltd = a_minus * np.outer(spiked[:n_exc].astype(float), post_trace)
+                if triplet:
+                    ltp = np.outer(
+                        pre_trace,
+                        post_spiked * (a_plus + a3_plus * post_trace_slow),
+                    )
+                    ltd = np.outer(
+                        spiked[:n_exc].astype(float)
+                        * (a_minus + a3_minus * pre_trace_slow),
+                        post_trace,
+                    )
+                else:
+                    ltp = a_plus * np.outer(pre_trace, post_spiked)
+                    ltd = a_minus * np.outer(
+                        spiked[:n_exc].astype(float), post_trace
+                    )
                 delta = np.where(exc_mask, ltp - ltd, 0.0)
                 updated = weights[:n_exc, :] + delta
                 clipped = np.where(exc_mask, np.clip(updated, w_min, w_max), 0.0)
@@ -424,6 +506,9 @@ def _simulate_stdp_dynamics(
                     weights[:n_exc, :] = clipped
             pre_trace += spiked[:n_exc]
             post_trace += post_spiked
+            if triplet:
+                pre_trace_slow += spiked[:n_exc]
+                post_trace_slow += post_spiked
 
         ref[ref > 0] -= 1
 
@@ -499,6 +584,10 @@ def simulate_lif_network_stdp(
     w_max: float = 1.0,
     homeostasis_interval: float | None = None,
     homeostasis_target_mean: float | None = None,
+    a3_plus: float | None = None,
+    a3_minus: float | None = None,
+    tau_plus_triplet: float = 101.0,
+    tau_minus_triplet: float = 110.0,
 ):
     """Simulate a dense LIF network with online pair-based STDP.
 
@@ -516,6 +605,14 @@ def simulate_lif_network_stdp(
     must be a positive multiple of ``dt`` and ``homeostasis_target_mean`` must
     lie within ``[w_min, w_max]`` and be positive. E->I and inhibitory weights
     are never scaled.
+
+    Optional all-to-all triplet STDP: when both ``a3_plus`` and ``a3_minus``
+    are given, a slow pre-synaptic trace (``tau_plus_triplet``) and a slow
+    post-synaptic trace (``tau_minus_triplet``) are added, so a post spike
+    gains ``pre_trace * (a_plus + a3_plus * post_trace_slow)`` and a pre spike
+    loses ``post_trace * (a_minus + a3_minus * pre_trace_slow)`` on each
+    plastic edge. Both amplitudes default to ``None`` (pair-only mode,
+    bit-identical to the pair-based implementation).
 
     Returns the same keys as :func:`simulate_lif_network` plus
     ``initial_weights``, ``weight_delta`` and ``weight_updates`` (the number of
@@ -537,6 +634,9 @@ def simulate_lif_network_stdp(
     _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max)
     _validate_homeostasis_goal(
         homeostasis_interval, homeostasis_target_mean, dt, w_min, w_max
+    )
+    _validate_triplet_params(
+        a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
     )
 
     weights = _sample_network_weights(
@@ -570,6 +670,10 @@ def simulate_lif_network_stdp(
         w_max=w_max,
         homeostasis_interval=homeostasis_interval,
         homeostasis_target_mean=homeostasis_target_mean,
+        a3_plus=a3_plus,
+        a3_minus=a3_minus,
+        tau_plus_triplet=tau_plus_triplet,
+        tau_minus_triplet=tau_minus_triplet,
     )
 
 
@@ -692,6 +796,10 @@ def simulate_lif_network_stdp_sparse(
     w_max: float = 1.0,
     homeostasis_interval: float | None = None,
     homeostasis_target_mean: float | None = None,
+    a3_plus: float | None = None,
+    a3_minus: float | None = None,
+    tau_plus_triplet: float = 101.0,
+    tau_minus_triplet: float = 110.0,
 ):
     """Sparse-connectivity LIF network with online pair-based STDP.
 
@@ -710,6 +818,11 @@ def simulate_lif_network_stdp_sparse(
     are multiplicatively rescaled to the target mean at the end of every
     interval boundary step; CSR sparsity is preserved. Scaling events are
     returned in ``homeostasis_events``.
+
+    Optional all-to-all triplet STDP is enabled by passing both ``a3_plus``
+    and ``a3_minus`` with optional slow time constants ``tau_plus_triplet`` /
+    ``tau_minus_triplet``, using the same rule as
+    :func:`simulate_lif_network_stdp`; CSR structure is preserved.
     """
     _validate_network_params(
         n_exc,
@@ -726,6 +839,9 @@ def simulate_lif_network_stdp_sparse(
     _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max)
     _validate_homeostasis_goal(
         homeostasis_interval, homeostasis_target_mean, dt, w_min, w_max
+    )
+    _validate_triplet_params(
+        a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
     )
 
     weights = _sample_network_weights(
@@ -759,6 +875,10 @@ def simulate_lif_network_stdp_sparse(
         w_max=w_max,
         homeostasis_interval=homeostasis_interval,
         homeostasis_target_mean=homeostasis_target_mean,
+        a3_plus=a3_plus,
+        a3_minus=a3_minus,
+        tau_plus_triplet=tau_plus_triplet,
+        tau_minus_triplet=tau_minus_triplet,
     )
 
 
