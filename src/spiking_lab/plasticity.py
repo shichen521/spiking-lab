@@ -23,12 +23,13 @@ weight update, so spikes in the same time step (zero-lag pairs) produce no
 change. This is a minimal online realization of the pair rule in
 :mod:`spiking_lab.stdp` for a recurrent network.
 
-The current-based dense and sparse functions optionally enable the all-to-all
-triplet rule of Pfister and Gerstner (2006): two slow traces (pre ``r2`` with
-``tau_plus_triplet``, post ``o2`` with ``tau_minus_triplet``) add the
-two-pre/one-post and one-pre/two-post contributions ``a3_plus`` and
-``a3_minus`` on top of the pair terms ``a_plus`` and ``a_minus``. With the
-triplet amplitudes left at ``None`` the pair-only behaviour is unchanged.
+The current-based and conductance-based dense and sparse functions optionally
+enable the all-to-all triplet rule of Pfister and Gerstner (2006): two slow
+traces (pre ``r2`` with ``tau_plus_triplet``, post ``o2`` with
+``tau_minus_triplet``) add the two-pre/one-post and one-pre/two-post
+contributions ``a3_plus`` and ``a3_minus`` on top of the pair terms
+``a_plus`` and ``a_minus``. With the triplet amplitudes left at ``None`` the
+pair-only behaviour is unchanged.
 Reward-modulated STDP and structural plasticity are still not implemented.
 """
 
@@ -139,16 +140,21 @@ def _simulate_conductance_stdp_dynamics(
     w_max,
     homeostasis_interval=None,
     homeostasis_target_mean=None,
+    a3_plus=None,
+    a3_minus=None,
+    tau_plus_triplet=101.0,
+    tau_minus_triplet=110.0,
 ):
     """Shared conductance-LIF dynamics for dense or scipy.sparse STDP weights.
 
     ``weights`` stores peak conductance increments in microsiemens
     (``weights[pre, post]``): positive excitatory, negative inhibitory. The
     dense and CSR paths below use the same state loop, trace decay, spike
-    detection, transmission timing and pair-based update; only the storage and
-    masking of plastic excitatory edges differ. Inputs are validated by the
-    public wrappers. The dense path returns dense arrays; the sparse path
-    returns the same keys with CSR weight matrices.
+    detection, transmission timing and pair-based update (plus the optional
+    all-to-all triplet terms); only the storage and masking of plastic
+    excitatory edges differ. Inputs are validated by the public wrappers. The
+    dense path returns dense arrays; the sparse path returns the same keys
+    with CSR weight matrices.
 
     When ``homeostasis_interval`` (ms) and ``homeostasis_target_mean`` (mean of
     the existing positive E->E conductances, in microsiemens) are both given,
@@ -156,7 +162,16 @@ def _simulate_conductance_stdp_dynamics(
     of every interval boundary step (t = interval, 2*interval, ...), after that
     step's STDP update. Scaling affects synaptic transmission from the next
     step on; each event is recorded in the returned ``homeostasis_events``.
+
+    With ``a3_plus`` and ``a3_minus`` both given (microsiemens), the all-to-all
+    triplet terms are enabled: the pair traces use ``tau_plus`` / ``tau_minus``,
+    the slow pre trace uses ``tau_plus_triplet`` and the slow post trace uses
+    ``tau_minus_triplet``. Triplet traces are decayed before spike detection
+    and incremented after the weight update, like the pair traces.
     """
+    triplet = _validate_triplet_params(
+        a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
+    )
     is_sparse = sparse.issparse(weights)
     if is_sparse:
         weights = sparse.csr_matrix(weights, dtype=float)
@@ -197,6 +212,9 @@ def _simulate_conductance_stdp_dynamics(
     decay_inh = np.exp(-dt / tau_inh)
     decay_pre = np.exp(-dt / tau_plus)
     decay_post = np.exp(-dt / tau_minus)
+    if triplet:
+        decay_pre_slow = np.exp(-dt / tau_plus_triplet)
+        decay_post_slow = np.exp(-dt / tau_minus_triplet)
     ref_steps = int(round(t_ref / dt))
 
     v = np.full(n_total, float(v_rest))
@@ -205,6 +223,9 @@ def _simulate_conductance_stdp_dynamics(
     ref = np.zeros(n_total, dtype=int)
     pre_trace = np.zeros(n_exc, dtype=float)
     post_trace = np.zeros(n_total, dtype=float)
+    if triplet:
+        pre_trace_slow = np.zeros(n_exc, dtype=float)
+        post_trace_slow = np.zeros(n_total, dtype=float)
 
     spike_neurons = []
     spike_times = []
@@ -213,6 +234,9 @@ def _simulate_conductance_stdp_dynamics(
     for step in range(n_steps):
         pre_trace *= decay_pre
         post_trace *= decay_post
+        if triplet:
+            pre_trace_slow *= decay_pre_slow
+            post_trace_slow *= decay_post_slow
 
         active = ref == 0
         if np.any(active):
@@ -240,12 +264,24 @@ def _simulate_conductance_stdp_dynamics(
             post_spiked = spiked.astype(float)
             if is_sparse:
                 if e_rows.size:
-                    ltp = a_plus * pre_trace[e_rows] * post_spiked[e_cols]
-                    ltd = (
-                        a_minus
-                        * spiked[e_rows].astype(float)
-                        * post_trace[e_cols]
-                    )
+                    if triplet:
+                        ltp = (
+                            post_spiked[e_cols]
+                            * pre_trace[e_rows]
+                            * (a_plus + a3_plus * post_trace_slow[e_cols])
+                        )
+                        ltd = (
+                            spiked[e_rows].astype(float)
+                            * post_trace[e_cols]
+                            * (a_minus + a3_minus * pre_trace_slow[e_rows])
+                        )
+                    else:
+                        ltp = a_plus * pre_trace[e_rows] * post_spiked[e_cols]
+                        ltd = (
+                            a_minus
+                            * spiked[e_rows].astype(float)
+                            * post_trace[e_cols]
+                        )
                     old = weights.data[e_data_pos]
                     new = np.clip(old + (ltp - ltd), w_min, w_max)
                     changed = new != old
@@ -253,12 +289,23 @@ def _simulate_conductance_stdp_dynamics(
                         ever_changed |= changed
                         weights.data[e_data_pos] = new
             else:
-                ltp = a_plus * pre_trace[:, None] * post_spiked[None, :]
-                ltd = (
-                    a_minus
-                    * spiked[:n_exc, None].astype(float)
-                    * post_trace[None, :]
-                )
+                if triplet:
+                    ltp = np.outer(
+                        pre_trace,
+                        post_spiked * (a_plus + a3_plus * post_trace_slow),
+                    )
+                    ltd = np.outer(
+                        spiked[:n_exc].astype(float)
+                        * (a_minus + a3_minus * pre_trace_slow),
+                        post_trace,
+                    )
+                else:
+                    ltp = a_plus * pre_trace[:, None] * post_spiked[None, :]
+                    ltd = (
+                        a_minus
+                        * spiked[:n_exc, None].astype(float)
+                        * post_trace[None, :]
+                    )
                 old_exc = weights[:n_exc, :][exc_mask]
                 new_exc = np.clip(
                     old_exc + (ltp[exc_mask] - ltd[exc_mask]), w_min, w_max
@@ -270,6 +317,9 @@ def _simulate_conductance_stdp_dynamics(
                     ever_changed[exc_mask] |= changed_exc
             pre_trace += spiked[:n_exc]
             post_trace += post_spiked
+            if triplet:
+                pre_trace_slow += spiked[:n_exc]
+                post_trace_slow += post_spiked
 
         if homeo_steps is not None and (step + 1) % homeo_steps == 0:
             scaled = homeostatic_synaptic_scaling(
@@ -705,8 +755,12 @@ def simulate_lif_network_conductance_stdp_sparse(
     w_max: float = 0.1,
     homeostasis_interval: float | None = None,
     homeostasis_target_mean: float | None = None,
+    a3_plus: float | None = None,
+    a3_minus: float | None = None,
+    tau_plus_triplet: float = 101.0,
+    tau_minus_triplet: float = 110.0,
 ):
-    """Sparse CSR conductance-based LIF network with online pair-based STDP.
+    """Sparse CSR conductance-based LIF network with online pair/triplet STDP.
 
     Same conductance dynamics and STDP rule as
     :func:`simulate_lif_network_conductance_stdp`, with sparse CSR weights
@@ -716,6 +770,11 @@ def simulate_lif_network_conductance_stdp_sparse(
     learning amplitudes the result matches the sparse conductance baseline
     spike-for-spike and weight-for-weight. Synaptic transmission uses the
     weights from before the current step's STDP update.
+
+    Optional all-to-all triplet STDP: when both ``a3_plus`` and ``a3_minus``
+    (microsiemens) are given, slow pre/post traces (``tau_plus_triplet`` /
+    ``tau_minus_triplet``) add the triplet terms on top of the pair rule.
+    Defaults leave the pair-only behaviour unchanged.
     """
     _validate_conductance_params(
         n_exc,
@@ -733,6 +792,9 @@ def simulate_lif_network_conductance_stdp_sparse(
         e_inh,
     )
     _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max)
+    _validate_triplet_params(
+        a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
+    )
 
     weights = _sample_network_weights(
         n_exc,
@@ -768,6 +830,10 @@ def simulate_lif_network_conductance_stdp_sparse(
         w_max=w_max,
         homeostasis_interval=homeostasis_interval,
         homeostasis_target_mean=homeostasis_target_mean,
+        a3_plus=a3_plus,
+        a3_minus=a3_minus,
+        tau_plus_triplet=tau_plus_triplet,
+        tau_minus_triplet=tau_minus_triplet,
     )
 
 
@@ -910,8 +976,12 @@ def simulate_lif_network_conductance_stdp(
     w_max: float = 0.1,
     homeostasis_interval: float | None = None,
     homeostasis_target_mean: float | None = None,
+    a3_plus: float | None = None,
+    a3_minus: float | None = None,
+    tau_plus_triplet: float = 101.0,
+    tau_minus_triplet: float = 110.0,
 ):
-    """Conductance-based LIF network with online pair-based STDP.
+    """Conductance-based LIF network with online pair/triplet STDP.
 
     Same conductance dynamics as :func:`simulate_lif_network_conductance`
     (exponential conductances in microsiemens with reversal potentials) and
@@ -925,6 +995,11 @@ def simulate_lif_network_conductance_stdp(
     :func:`simulate_lif_network_conductance` spike-for-spike and
     weight-for-weight. Synaptic transmission uses the weights from before
     the current step's STDP update.
+
+    Optional all-to-all triplet STDP: when both ``a3_plus`` and ``a3_minus``
+    (microsiemens) are given, slow pre/post traces (``tau_plus_triplet`` /
+    ``tau_minus_triplet``) add the triplet terms on top of the pair rule.
+    Defaults leave the pair-only behaviour unchanged.
     """
     _validate_conductance_params(
         n_exc,
@@ -942,6 +1017,9 @@ def simulate_lif_network_conductance_stdp(
         e_inh,
     )
     _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max)
+    _validate_triplet_params(
+        a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
+    )
 
     weights = _sample_network_weights(
         n_exc,
@@ -977,4 +1055,8 @@ def simulate_lif_network_conductance_stdp(
         w_max=w_max,
         homeostasis_interval=homeostasis_interval,
         homeostasis_target_mean=homeostasis_target_mean,
+        a3_plus=a3_plus,
+        a3_minus=a3_minus,
+        tau_plus_triplet=tau_plus_triplet,
+        tau_minus_triplet=tau_minus_triplet,
     )
