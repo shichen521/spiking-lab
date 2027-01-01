@@ -2,7 +2,7 @@
 
 公开可复现的脉冲神经网络（SNN）建模实验室：**LIF / Izhikevich / AdEx / HH + STDP**，固定随机种子，中文 notebook + tests + CI + 一键校验。
 
-> 状态：**W1–2 本地完成（2026-12-25）**；**2027-01-01 增补网络级 Brian2 跨模拟器校验、统计指标对照、边界回归、稀疏 CSR 网络、电导突触网络、在线网络级 STDP（稠密、稀疏 CSR、稠密电导、稀疏电导 CSR）、网络 STDP 诊断图（电导与电流型）；稠密/稀疏电导与电流型网络 STDP 均共用同一动力学核心并加同矩阵等价测试（92 tests）**：9 个中文 notebook + 92 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；GitHub 仓库已公开：https://github.com/shichen521/spiking-lab （CI `51895097543` / `51895097914` 均 success，旧提交；本轮提交未 push）；Release v0.1.0：https://github.com/shichen521/spiking-lab/releases/tag/v0.1.0 （wheel + sdist 附件）。
+> 状态：**W1–2 本地完成（2026-12-25）**；**2027-01-01 增补网络级 Brian2 跨模拟器校验、统计指标对照、边界回归、稀疏 CSR 网络、电导突触网络、在线网络级 STDP（稠密、稀疏 CSR、稠密电导、稀疏电导 CSR）、网络 STDP 诊断图（电导与电流型）、一键发布验收脚本 verify_release.py；稠密/稀疏电导与电流型网络 STDP 均共用同一动力学核心并加同矩阵等价测试（94 tests）**：9 个中文 notebook + 94 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；GitHub 仓库已公开：https://github.com/shichen521/spiking-lab （CI `51895097543` / `51895097914` 均 success，旧提交；本轮提交未 push）；Release v0.1.0：https://github.com/shichen521/spiking-lab/releases/tag/v0.1.0 （wheel + sdist 附件）。
 
 ## 快速结果（固定种子/参数，可由 `verify.ps1` 复现）
 
@@ -71,8 +71,9 @@ spiking-lab/
 ├─ README.md
 ├─ pyproject.toml
 ├─ verify.ps1                 # 一键校验：pytest（自动探测可用的 python / py -3 / python3）
+├─ verify_release.py          # 一键发布验收：build wheel/sdist → sdist pytest → fresh venv wheel smoke
 ├─ src/spiking_lab/           # 包源码（models / stdp / tasks / network / plasticity / analysis）
-├─ tests/                     # pytest 测试（92 个，含 8 个可选 Brian2 跨校验 + 9 个 notebook 执行 + 1 个文档数字一致性校验 + 5 个稀疏网络测试 + 5 个电导网络测试 + 25 个网络级 STDP 测试：稠密电流 7（含共享核心同矩阵稠密/CSR 等价）+ 稀疏电流 5 + 电导 6（含共享核心同矩阵稠密/CSR 等价）+ 稀疏电导 5 + 2 个网络 STDP 诊断数据一致性测试（电导/电流））
+├─ tests/                     # pytest 测试（94 个，含 8 个可选 Brian2 跨校验 + 9 个 notebook 执行 + 1 个文档数字一致性校验 + 5 个稀疏网络测试 + 5 个电导网络测试 + 25 个网络级 STDP 测试：稠密电流 7（含共享核心同矩阵稠密/CSR 等价）+ 稀疏电流 5 + 电导 6（含共享核心同矩阵稠密/CSR 等价）+ 稀疏电导 5 + 2 个网络 STDP 诊断数据一致性测试（电导/电流）+ 2 个发布验收脚本测试）
 ├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
 ├─ docs/                      # 文章、讲稿
 └─ notebooks/                 # 中文 notebook 01–09
@@ -85,6 +86,10 @@ spiking-lab/
 powershell -NoProfile -ExecutionPolicy Bypass -File projects\spiking-lab\verify.ps1
 # verify.ps1 依次探测 python → py -3 → python3，选第一个能 import numpy 与 pytest 的解释器；
 # 也可显式指定：powershell -NoProfile -ExecutionPolicy Bypass -File projects\spiking-lab\verify.ps1 -Python "C:\Path\python.exe"
+
+# 发布验收（Round 18 新增；在项目目录内）
+py -3 verify_release.py
+# 默认输出到 tmp\release-verify-<timestamp>，可用 --outdir <新目录> 指定；打印 SPIKING_LAB_RELEASE_VERIFY: PASS
 ```
 
 ## 安装与发布（v0.1.0 本地产物）
@@ -120,6 +125,7 @@ python -m pip install dist\spiking_lab-0.1.0-py3-none-any.whl
 - **电流型网络 STDP 诊断图（2027-01-01 Round 17）**：`benchmarks/network_stdp_demo.py` 与 `benchmarks/network_stdp_sparse_demo.py` 输出的 JSON 增加 `connectivity.plastic_excitatory_synapses` 与 `diagnostics`（`bin_ms=10.0`、`n_neurons`、`duration_ms`、baseline/stdp 的 `time_ms`/`neurons`、`initial_exc_weights_nA`/`final_exc_weights_nA`，只含已连接可塑兴奋性边）；`benchmarks/plot_results.py` 的 `_plot_network_stdp_diagnostics` 按 `initial_exc_weights_*` 键自动选择 µS/nA 标签并绘制 4 张诊断图；`tests/test_network_stdp_diagnostics.py` 新增 `test_current_network_stdp_diagnostics_match_summaries`，共 2 个诊断一致性测试；总计 92 passed。Round 17 全量 `verify.ps1`：`92 passed in 13.25s` → `SPIKING_LAB_VERIFY: PASS`；干净重建 release：wheel 16,186 B / sdist 534,466 B；sdist 解压后 pytest 92 passed（12.51 s）；fresh `--system-site-packages` venv 安装 wheel 后从 site-packages 导入 0.1.0，`_simulate_stdp_dynamics` 与 `simulate_lif_network_stdp_sparse` 可调用，零学习幅值 smoke 返回 9 keys、CSR 权重 (15,15)、`weight_updates` 0.0、spikes 15。
 - **电导 STDP 共享核心（2027-01-01 Round 15，`src/spiking_lab/plasticity.py`）**：`simulate_lif_network_conductance_stdp` 与 `simulate_lif_network_conductance_stdp_sparse` 的验证与采样后都调用 `_simulate_conductance_stdp_dynamics(weights, ...)`；同一 `initial_weights` 矩阵（dense `ndarray` vs `scipy.sparse.csr_matrix`）在零学习幅值与默认电导 STDP 参数下逐发放时间戳/神经元/计数/权重/初始权重/`weight_delta` 完全一致（CSR 路径的权重/初始/增量均为 CSR）。新增 `test_conductance_stdp_core_dense_and_csr_match_on_same_weights`；公开稠密函数与共享核心结果一致；Round 14 的 89 个测试全部回归通过，共 90 passed。限制（Round 15 时点）：当时共享仅覆盖电导型稠密/稀疏两条路径；Round 16 已将电流型两条也接入共享核心（见下条）。
 - **电流型 STDP 共享核心（2027-01-01 Round 16，`src/spiking_lab/plasticity.py`）**：`simulate_lif_network_stdp` 与 `simulate_lif_network_stdp_sparse` 的验证与采样后都调用 `_simulate_stdp_dynamics(weights, ...)`；同一 `initial_weights` 矩阵（dense `ndarray` vs `csr_matrix`）在零学习幅值与默认电流 STDP 参数下逐发放时间戳/神经元/计数/权重/初始权重/`weight_delta`/`weight_updates` 完全一致（CSR 路径返回 CSR）。新增 `test_stdp_core_dense_and_csr_match_on_same_weights`（稠密 STDP 测试文件 7 tests）；Round 15 的 90 个测试全部回归通过，共 91 passed。Round 16 全量 `verify.ps1`：`91 passed in 13.76s` → `SPIKING_LAB_VERIFY: PASS`。干净重建 release：wheel 16,186 B / sdist 119,917 B；sdist 解压后 pytest 91 passed（14.61 s）；fresh `--system-site-packages` venv 安装 wheel 后从 venv site-packages 导入 0.1.0，`_simulate_stdp_dynamics` 与 `simulate_lif_network_stdp_sparse` 可调用，零学习幅值 smoke 返回 9 keys、CSR 权重 (15,15)、`weight_updates` 0.0、spikes 15。限制：仍为配对型指数痕迹，无 triplet/奖赏调制/结构/稳态可塑性。
+- **一键发布验收脚本（2027-01-01 Round 18，`verify_release.py`）**：`py -3 verify_release.py` 自动完成 build `--no-isolation` wheel + sdist、解压 sdist 并运行其 pytest、创建 fresh `--system-site-packages` venv、`pip install --no-deps --no-index` 装 wheel，再跑零学习稀疏 STDP smoke 并校验模块来自 venv 的 site-packages；`--outdir` 可指定新目录，PASS 标记 `SPIKING_LAB_RELEASE_VERIFY: PASS`。`MANIFEST.in` 已包含 `verify_release.py`；新增 `tests/test_release_script.py` 2 个轻量测试（CLI help、唯一 wheel/sdist 检测），总测试 94 passed。Round 18 实跑：wheel 16,186 B / sdist 538,004 B；sdist 解压 pytest 94 passed（13.33 s）；venv wheel smoke 0.1.0、9 keys、CSR (30,30)、`weight_updates` 0.0、spikes 30。首次 smoke 把 15E+15I 网络的 shape/counts 错写成 15，断言失败后改为 30 并重跑通过。
 
 ## 原则
 

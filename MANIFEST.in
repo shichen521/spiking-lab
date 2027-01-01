@@ -3,6 +3,7 @@ include README.md
 include CHANGELOG.md
 include CITATION.cff
 include pyproject.toml
+include verify_release.py
 recursive-include notebooks *.ipynb
 recursive-include benchmarks *.py *.json *.md
 recursive-include docs *.md
