@@ -36,7 +36,7 @@ dopamine-modulated (three-factor) STDP following the structure of Izhikevich
 (2007): pair/triplet STDP increments accumulate in a per-edge eligibility
 trace ``c`` that decays with ``eligibility_tau``; a global dopamine
 concentration ``n`` jumps by ``dopamine_amount`` at each ``dopamine_times``
-release and decays with ``dopamine_tau``; weights integrate
+release (or by signed ``dopamine_deltas`` at each step) and decays with ``dopamine_tau``; weights integrate
 ``dw/dt = c * (n - dopamine_baseline)``. Structural plasticity is still not
 implemented.
 """
@@ -304,6 +304,7 @@ def _simulate_conductance_stdp_dynamics(
     dopamine_baseline=0.0,
     dopamine_tau=200.0,
     eligibility_tau=1000.0,
+    dopamine_deltas=None,
 ):
     """Shared conductance-LIF dynamics for dense or scipy.sparse STDP weights.
 
@@ -338,11 +339,16 @@ def _simulate_conductance_stdp_dynamics(
     ``dw/dt = c * (n - dopamine_baseline)`` analytically using the start-of-
     interval ``c`` and ``n`` (after events at that step), then ``c`` and ``n``
     decay; conductances are clipped to ``[w_min, w_max]`` (microsiemens).
+
+    With ``dopamine_deltas`` given instead of ``dopamine_times``, each
+    entry is a signed dopamine concentration increment applied at that
+    simulation step (mutually exclusive with ``dopamine_times``); the
+    rest of the gating rule is unchanged.
     """
     triplet = _validate_triplet_params(
         a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
     )
-    reward = _validate_reward_params(
+    reward = _prepare_reward(
         dopamine_times,
         dopamine_amount,
         dopamine_baseline,
@@ -350,6 +356,7 @@ def _simulate_conductance_stdp_dynamics(
         eligibility_tau,
         duration,
         dt,
+        dopamine_deltas=dopamine_deltas,
     )
     is_sparse = sparse.issparse(weights)
     if is_sparse:
@@ -1118,6 +1125,7 @@ def simulate_lif_network_conductance_stdp_sparse(
     dopamine_baseline: float = 0.0,
     dopamine_tau: float = 200.0,
     eligibility_tau: float = 1000.0,
+    dopamine_deltas=None,
 ):
     """Sparse CSR conductance-based LIF network with online pair/triplet STDP.
 
@@ -1144,6 +1152,9 @@ def simulate_lif_network_conductance_stdp_sparse(
     ``dw/dt = c * (n - dopamine_baseline)`` analytically each step and
     are clipped to ``[w_min, w_max]`` (microsiemens).
     ``dopamine_times=None`` leaves the direct STDP behaviour unchanged.
+    With ``dopamine_deltas`` given instead of ``dopamine_times``, each entry
+    is a signed dopamine concentration increment applied at that simulation
+    step (mutually exclusive with ``dopamine_times``).
     """
     _validate_conductance_params(
         n_exc,
@@ -1217,6 +1228,7 @@ def simulate_lif_network_conductance_stdp_sparse(
         dopamine_baseline=dopamine_baseline,
         dopamine_tau=dopamine_tau,
         eligibility_tau=eligibility_tau,
+        dopamine_deltas=dopamine_deltas,
     )
 
 
@@ -1397,6 +1409,7 @@ def simulate_lif_network_conductance_stdp(
     dopamine_baseline: float = 0.0,
     dopamine_tau: float = 200.0,
     eligibility_tau: float = 1000.0,
+    dopamine_deltas=None,
 ):
     """Conductance-based LIF network with online pair/triplet STDP.
 
@@ -1427,6 +1440,9 @@ def simulate_lif_network_conductance_stdp(
     ``dw/dt = c * (n - dopamine_baseline)`` analytically each step and
     are clipped to ``[w_min, w_max]`` (microsiemens).
     ``dopamine_times=None`` leaves the direct STDP behaviour unchanged.
+    With ``dopamine_deltas`` given instead of ``dopamine_times``, each entry
+    is a signed dopamine concentration increment applied at that simulation
+    step (mutually exclusive with ``dopamine_times``).
     """
     _validate_conductance_params(
         n_exc,
@@ -1500,4 +1516,5 @@ def simulate_lif_network_conductance_stdp(
         dopamine_baseline=dopamine_baseline,
         dopamine_tau=dopamine_tau,
         eligibility_tau=eligibility_tau,
+        dopamine_deltas=dopamine_deltas,
     )
