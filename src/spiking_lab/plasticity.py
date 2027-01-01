@@ -30,7 +30,15 @@ traces (pre ``r2`` with ``tau_plus_triplet``, post ``o2`` with
 contributions ``a3_plus`` and ``a3_minus`` on top of the pair terms
 ``a_plus`` and ``a_minus``. With the triplet amplitudes left at ``None`` the
 pair-only behaviour is unchanged.
-Reward-modulated STDP and structural plasticity are still not implemented.
+
+The current-based dense and sparse functions optionally enable
+dopamine-modulated (three-factor) STDP following the structure of Izhikevich
+(2007): pair/triplet STDP increments accumulate in a per-edge eligibility
+trace ``c`` that decays with ``eligibility_tau``; a global dopamine
+concentration ``n`` jumps by ``dopamine_amount`` at each ``dopamine_times``
+release and decays with ``dopamine_tau``; weights integrate
+``dw/dt = c * (n - dopamine_baseline)``. Structural plasticity is still not
+implemented.
 """
 
 from __future__ import annotations
@@ -81,6 +89,57 @@ def _validate_triplet_params(
             "tau_plus_triplet and tau_minus_triplet must be finite and positive"
         )
     return True
+
+
+def _validate_reward_params(
+    dopamine_times,
+    dopamine_amount,
+    dopamine_baseline,
+    dopamine_tau,
+    eligibility_tau,
+    duration,
+    dt,
+):
+    """Validate optional dopamine-modulated (three-factor) STDP settings.
+
+    Returns ``None`` when ``dopamine_times`` is ``None`` (direct STDP, reward
+    modulation disabled). Otherwise returns
+    ``(release_counts, amount, baseline, dopamine_tau, eligibility_tau)`` where
+    ``release_counts`` is an integer array of length ``round(duration / dt)``
+    counting how many release times snap to each simulation step.
+    """
+    if dopamine_times is None:
+        return None
+    try:
+        times = np.asarray(list(dopamine_times), dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "dopamine_times must be a sequence of finite numbers"
+        ) from exc
+    if times.ndim != 1:
+        raise ValueError("dopamine_times must be a one-dimensional sequence")
+    if not np.all(np.isfinite(times)):
+        raise ValueError("dopamine_times must be finite")
+    if np.any((times < 0.0) | (times >= duration)):
+        raise ValueError("dopamine_times must lie in [0, duration)")
+    if not np.isfinite(dopamine_amount) or dopamine_amount <= 0.0:
+        raise ValueError("dopamine_amount must be finite and positive")
+    if not np.isfinite(dopamine_baseline) or dopamine_baseline < 0.0:
+        raise ValueError("dopamine_baseline must be finite and non-negative")
+    if not np.isfinite(dopamine_tau) or dopamine_tau <= 0.0:
+        raise ValueError("dopamine_tau must be finite and positive")
+    if not np.isfinite(eligibility_tau) or eligibility_tau <= 0.0:
+        raise ValueError("eligibility_tau must be finite and positive")
+    n_steps = int(round(duration / dt))
+    steps = np.clip(np.rint(times / dt).astype(int), 0, n_steps - 1)
+    release_counts = np.bincount(steps, minlength=n_steps).astype(int)
+    return (
+        release_counts,
+        float(dopamine_amount),
+        float(dopamine_baseline),
+        float(dopamine_tau),
+        float(eligibility_tau),
+    )
 
 
 def _validate_homeostasis_goal(
@@ -396,6 +455,11 @@ def _simulate_stdp_dynamics(
     a3_minus=None,
     tau_plus_triplet=101.0,
     tau_minus_triplet=110.0,
+    dopamine_times=None,
+    dopamine_amount=0.01,
+    dopamine_baseline=0.0,
+    dopamine_tau=200.0,
+    eligibility_tau=1000.0,
 ):
     """Shared current-based LIF dynamics for dense or scipy.sparse STDP weights.
 
@@ -418,9 +482,28 @@ def _simulate_stdp_dynamics(
     pre trace uses ``tau_plus_triplet`` and the slow post trace uses
     ``tau_minus_triplet``. Triplet traces are decayed before spike detection
     and incremented after the weight update, like the pair traces.
+
+    With ``dopamine_times`` given (values in ``[0, duration)``, snapped to the
+    nearest ``dt`` step), pair/triplet STDP increments accumulate in a
+    per-edge eligibility trace ``c`` (decaying with ``eligibility_tau``)
+    instead of directly changing weights. A global dopamine concentration
+    ``n`` jumps by dopamine_amount at each release and decays with
+    ``dopamine_tau``. Over each step interval ``dt``, weights integrate
+    ``dw/dt = c * (n - dopamine_baseline)`` analytically using the start-of-
+    interval ``c`` and ``n`` (after events at that step), then ``c`` and
+    ``n`` decay; weights are clipped to ``[w_min, w_max]``.
     """
     triplet = _validate_triplet_params(
         a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
+    )
+    reward = _validate_reward_params(
+        dopamine_times,
+        dopamine_amount,
+        dopamine_baseline,
+        dopamine_tau,
+        eligibility_tau,
+        duration,
+        dt,
     )
     is_sparse = sparse.issparse(weights)
     if is_sparse:
@@ -472,6 +555,28 @@ def _simulate_stdp_dynamics(
     if triplet:
         pre_trace_slow = np.zeros(n_exc, dtype=float)
         post_trace_slow = np.zeros(n_total, dtype=float)
+    if reward is not None:
+        (
+            release_counts,
+            reward_amount,
+            reward_baseline,
+            reward_tau,
+            eligibility_tau_value,
+        ) = reward
+        decay_eligibility = np.exp(-dt / eligibility_tau_value)
+        decay_dopamine = np.exp(-dt / reward_tau)
+        tau_eff = (eligibility_tau_value * reward_tau) / (
+            eligibility_tau_value + reward_tau
+        )
+        coef_n = tau_eff * (1.0 - np.exp(-dt / tau_eff))
+        coef_b = eligibility_tau_value * (
+            1.0 - np.exp(-dt / eligibility_tau_value)
+        )
+        dopamine = 0.0
+        if is_sparse:
+            eligibility = np.zeros(e_rows.size, dtype=float)
+        else:
+            eligibility = np.zeros((n_exc, n_total), dtype=float)
 
     spike_neurons = []
     spike_times = []
@@ -483,6 +588,8 @@ def _simulate_stdp_dynamics(
         if triplet:
             pre_trace_slow *= decay_pre_slow
             post_trace_slow *= decay_post_slow
+        if reward is not None and release_counts[step]:
+            dopamine += float(release_counts[step]) * reward_amount
 
         active = ref == 0
         if np.any(active):
@@ -525,12 +632,15 @@ def _simulate_stdp_dynamics(
                             * spiked[e_rows].astype(float)
                             * post_trace[e_cols]
                         )
-                    old = weights.data[e_data_pos]
-                    new = np.clip(old + (ltp - ltd), w_min, w_max)
-                    changed = new != old
-                    if np.any(changed):
-                        ever_changed |= changed
-                        weights.data[e_data_pos] = new
+                    if reward is None:
+                        old = weights.data[e_data_pos]
+                        new = np.clip(old + (ltp - ltd), w_min, w_max)
+                        changed = new != old
+                        if np.any(changed):
+                            ever_changed |= changed
+                            weights.data[e_data_pos] = new
+                    else:
+                        eligibility += ltp - ltd
             else:
                 if triplet:
                     ltp = np.outer(
@@ -548,17 +658,45 @@ def _simulate_stdp_dynamics(
                         spiked[:n_exc].astype(float), post_trace
                     )
                 delta = np.where(exc_mask, ltp - ltd, 0.0)
-                updated = weights[:n_exc, :] + delta
-                clipped = np.where(exc_mask, np.clip(updated, w_min, w_max), 0.0)
-                changed = exc_mask & (clipped != weights[:n_exc, :])
-                if np.any(changed):
-                    ever_changed |= changed
-                    weights[:n_exc, :] = clipped
+                if reward is None:
+                    updated = weights[:n_exc, :] + delta
+                    clipped = np.where(
+                        exc_mask, np.clip(updated, w_min, w_max), 0.0
+                    )
+                    changed = exc_mask & (clipped != weights[:n_exc, :])
+                    if np.any(changed):
+                        ever_changed |= changed
+                        weights[:n_exc, :] = clipped
+                else:
+                    eligibility += delta
             pre_trace += spiked[:n_exc]
             post_trace += post_spiked
             if triplet:
                 pre_trace_slow += spiked[:n_exc]
                 post_trace_slow += post_spiked
+
+        if reward is not None:
+            factor = dopamine * coef_n - reward_baseline * coef_b
+            if factor != 0.0:
+                if is_sparse:
+                    if e_rows.size:
+                        old = weights.data[e_data_pos]
+                        new = np.clip(old + eligibility * factor, w_min, w_max)
+                        changed = new != old
+                        if np.any(changed):
+                            ever_changed |= changed
+                            weights.data[e_data_pos] = new
+                else:
+                    updated = weights[:n_exc, :] + eligibility * factor
+                    clipped = np.where(
+                        exc_mask, np.clip(updated, w_min, w_max), 0.0
+                    )
+                    changed = exc_mask & (clipped != weights[:n_exc, :])
+                    if np.any(changed):
+                        ever_changed |= changed
+                        weights[:n_exc, :] = clipped
+            eligibility *= decay_eligibility
+            dopamine *= decay_dopamine
 
         ref[ref > 0] -= 1
 
@@ -638,6 +776,11 @@ def simulate_lif_network_stdp(
     a3_minus: float | None = None,
     tau_plus_triplet: float = 101.0,
     tau_minus_triplet: float = 110.0,
+    dopamine_times=None,
+    dopamine_amount: float = 0.01,
+    dopamine_baseline: float = 0.0,
+    dopamine_tau: float = 200.0,
+    eligibility_tau: float = 1000.0,
 ):
     """Simulate a dense LIF network with online pair-based STDP.
 
@@ -664,6 +807,16 @@ def simulate_lif_network_stdp(
     plastic edge. Both amplitudes default to ``None`` (pair-only mode,
     bit-identical to the pair-based implementation).
 
+    Optional dopamine-modulated (three-factor) STDP: when ``dopamine_times``
+    is given (ms in ``[0, duration)``, snapped to the nearest ``dt`` step),
+    pair/triplet STDP increments accumulate in a per-edge eligibility trace
+    (decay ``eligibility_tau``, default 1000 ms) instead of directly changing
+    weights. A global dopamine concentration jumps by ``dopamine_amount``
+    (default 0.01) at each release and decays with ``dopamine_tau`` (default
+    200 ms); weights integrate ``dw/dt = c * (n - dopamine_baseline)`` over
+    each step, clipped to ``[w_min, w_max]``. With an empty
+    ``dopamine_times`` and zero baseline weights never change.
+
     Returns the same keys as :func:`simulate_lif_network` plus
     ``initial_weights``, ``weight_delta`` and ``weight_updates`` (the number of
     synaptic weight values changed at least once) and ``homeostasis_events``
@@ -687,6 +840,15 @@ def simulate_lif_network_stdp(
     )
     _validate_triplet_params(
         a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
+    )
+    _validate_reward_params(
+        dopamine_times,
+        dopamine_amount,
+        dopamine_baseline,
+        dopamine_tau,
+        eligibility_tau,
+        duration,
+        dt,
     )
 
     weights = _sample_network_weights(
@@ -724,6 +886,11 @@ def simulate_lif_network_stdp(
         a3_minus=a3_minus,
         tau_plus_triplet=tau_plus_triplet,
         tau_minus_triplet=tau_minus_triplet,
+        dopamine_times=dopamine_times,
+        dopamine_amount=dopamine_amount,
+        dopamine_baseline=dopamine_baseline,
+        dopamine_tau=dopamine_tau,
+        eligibility_tau=eligibility_tau,
     )
 
 
@@ -866,6 +1033,11 @@ def simulate_lif_network_stdp_sparse(
     a3_minus: float | None = None,
     tau_plus_triplet: float = 101.0,
     tau_minus_triplet: float = 110.0,
+    dopamine_times=None,
+    dopamine_amount: float = 0.01,
+    dopamine_baseline: float = 0.0,
+    dopamine_tau: float = 200.0,
+    eligibility_tau: float = 1000.0,
 ):
     """Sparse-connectivity LIF network with online pair-based STDP.
 
@@ -889,6 +1061,12 @@ def simulate_lif_network_stdp_sparse(
     and ``a3_minus`` with optional slow time constants ``tau_plus_triplet`` /
     ``tau_minus_triplet``, using the same rule as
     :func:`simulate_lif_network_stdp`; CSR structure is preserved.
+
+    Optional dopamine-modulated (three-factor) STDP follows
+    :func:`simulate_lif_network_stdp` (``dopamine_times``,
+    ``dopamine_amount``, ``dopamine_baseline``, ``dopamine_tau``,
+    ``eligibility_tau``); eligibility is stored per existing CSR edge and CSR
+    structure is preserved.
     """
     _validate_network_params(
         n_exc,
@@ -908,6 +1086,15 @@ def simulate_lif_network_stdp_sparse(
     )
     _validate_triplet_params(
         a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
+    )
+    _validate_reward_params(
+        dopamine_times,
+        dopamine_amount,
+        dopamine_baseline,
+        dopamine_tau,
+        eligibility_tau,
+        duration,
+        dt,
     )
 
     weights = _sample_network_weights(
@@ -945,6 +1132,11 @@ def simulate_lif_network_stdp_sparse(
         a3_minus=a3_minus,
         tau_plus_triplet=tau_plus_triplet,
         tau_minus_triplet=tau_minus_triplet,
+        dopamine_times=dopamine_times,
+        dopamine_amount=dopamine_amount,
+        dopamine_baseline=dopamine_baseline,
+        dopamine_tau=dopamine_tau,
+        eligibility_tau=eligibility_tau,
     )
 
 
