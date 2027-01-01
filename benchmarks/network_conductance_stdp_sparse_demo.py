@@ -46,6 +46,7 @@ def main() -> None:
     n_exc = params["n_exc"]
     exc_delta = delta[:n_exc, :]
     zero_mask = initial[:n_exc, :] == 0.0
+    connected_exc = initial[:n_exc, :] > 0.0
     payload = {
         "params": {**params, **conductance, **stdp},
         "connectivity": {
@@ -88,6 +89,17 @@ def main() -> None:
             "weight_delta_consistent": bool(
                 np.allclose(delta, final - initial)
             ),
+        },
+        "diagnostics": {
+            "bin_ms": 10.0,
+            "n_neurons": int(params["n_exc"] + params["n_inh"]),
+            "duration_ms": float(params["duration"]),
+            "baseline_time_ms": baseline["spike_times"].astype(float).tolist(),
+            "baseline_neurons": baseline["spike_neurons"].astype(int).tolist(),
+            "stdp_time_ms": result["spike_times"].astype(float).tolist(),
+            "stdp_neurons": result["spike_neurons"].astype(int).tolist(),
+            "initial_exc_weights_uS": initial[:n_exc, :][connected_exc].tolist(),
+            "final_exc_weights_uS": final[:n_exc, :][connected_exc].tolist(),
         },
     }
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
