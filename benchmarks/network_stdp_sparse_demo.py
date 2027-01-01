@@ -30,6 +30,7 @@ def main() -> None:
     final = result["weights"].toarray()
     delta = result["weight_delta"].toarray()[: params["n_exc"], :]
     zero_mask = initial[: params["n_exc"], :] == 0.0
+    connected_exc = initial[: params["n_exc"], :] > 0.0
     payload = {
         "params": {
             **params,
@@ -41,7 +42,11 @@ def main() -> None:
             "w_max": 1.0,
         },
         "connectivity": {
+            "matrix_format": "csr",
             "stored_synapses": int(result["initial_weights"].nnz),
+            "plastic_excitatory_synapses": int(
+                result["initial_weights"][: params["n_exc"], :].count_nonzero()
+            ),
             "csr_format": bool(sparse.isspmatrix_csr(result["weights"])),
         },
         "baseline": {
@@ -69,6 +74,21 @@ def main() -> None:
                 np.all(final[: params["n_exc"], :] >= 0.0)
                 and np.all(final[: params["n_exc"], :] <= 1.0)
             ),
+        },
+        "diagnostics": {
+            "bin_ms": 10.0,
+            "n_neurons": int(params["n_exc"] + params["n_inh"]),
+            "duration_ms": float(params["duration"]),
+            "baseline_time_ms": baseline["spike_times"].astype(float).tolist(),
+            "baseline_neurons": baseline["spike_neurons"].astype(int).tolist(),
+            "stdp_time_ms": result["spike_times"].astype(float).tolist(),
+            "stdp_neurons": result["spike_neurons"].astype(int).tolist(),
+            "initial_exc_weights_nA": initial[: params["n_exc"], :][
+                connected_exc
+            ].tolist(),
+            "final_exc_weights_nA": final[: params["n_exc"], :][
+                connected_exc
+            ].tolist(),
         },
     }
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)

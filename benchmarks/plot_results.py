@@ -55,15 +55,23 @@ def _plot_network_stdp_diagnostics(json_name, png_name, title):
     rate_ax.grid(alpha=0.2)
 
     weight_ax = axes[1, 1]
-    initial = np.asarray(diag["initial_exc_weights_uS"], dtype=float)
-    final = np.asarray(diag["final_exc_weights_uS"], dtype=float)
+    if "initial_exc_weights_uS" in diag:
+        weight_unit = "uS"
+        weight_label = "peak conductance (uS)"
+    else:
+        weight_unit = "nA"
+        weight_label = "synaptic weight (nA)"
+    initial = np.asarray(
+        diag[f"initial_exc_weights_{weight_unit}"], dtype=float
+    )
+    final = np.asarray(diag[f"final_exc_weights_{weight_unit}"], dtype=float)
     lo = float(min(initial.min(), final.min()))
     hi = float(max(initial.max(), final.max()))
     bins = np.linspace(lo, hi if hi > lo else lo + 1e-6, 25)
     weight_ax.hist(initial, bins=bins, alpha=0.55, label="initial", color="tab:gray")
     weight_ax.hist(final, bins=bins, alpha=0.65, label="after STDP", color="tab:green")
     weight_ax.set_title(f"{title}: plastic excitatory weights")
-    weight_ax.set_xlabel("peak conductance (uS)")
+    weight_ax.set_xlabel(weight_label)
     weight_ax.set_ylabel("synapse count")
     weight_ax.legend()
     weight_ax.grid(alpha=0.2)
@@ -170,6 +178,16 @@ def main():
         "network_conductance_stdp_sparse_demo.json",
         "network_conductance_stdp_sparse_diagnostics.png",
         "Sparse CSR conductance LIF",
+    )
+    _plot_network_stdp_diagnostics(
+        "network_stdp_demo.json",
+        "network_stdp_diagnostics.png",
+        "Dense current-based LIF",
+    )
+    _plot_network_stdp_diagnostics(
+        "network_stdp_sparse_demo.json",
+        "network_stdp_sparse_diagnostics.png",
+        "Sparse CSR current-based LIF",
     )
 
     print("figures written to", OUT)
