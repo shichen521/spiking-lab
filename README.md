@@ -2,7 +2,7 @@
 
 公开可复现的脉冲神经网络（SNN）建模实验室：**LIF / Izhikevich / AdEx / HH + STDP**，固定随机种子，中文 notebook + tests + CI + 一键校验。
 
-> 状态：**W1–2 本地完成（2026-12-25）**；**2027-01-01 增补网络级 Brian2 跨模拟器校验、统计指标对照与边界回归测试（55 tests）**：9 个中文 notebook + 55 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；GitHub 仓库已公开：https://github.com/shichen521/spiking-lab （CI `51895097543` / `51895097914` 均 success）；Release v0.1.0：https://github.com/shichen521/spiking-lab/releases/tag/v0.1.0 （wheel + sdist 附件）。
+> 状态：**W1–2 本地完成（2026-12-25）**；**2027-01-01 增补网络级 Brian2 跨模拟器校验、统计指标对照与边界回归测试（56 tests）**：9 个中文 notebook + 56 个测试全 PASS（`SPIKING_LAB_VERIFY: PASS`）；GitHub 仓库已公开：https://github.com/shichen521/spiking-lab （CI `51895097543` / `51895097914` 均 success）；Release v0.1.0：https://github.com/shichen521/spiking-lab/releases/tag/v0.1.0 （wheel + sdist 附件）。
 
 ## 快速结果（固定种子/参数，可由 `verify.ps1` 复现）
 
@@ -59,7 +59,7 @@ spiking-lab/
 ├─ pyproject.toml
 ├─ verify.ps1                 # 一键校验：pytest（自动探测可用的 python / py -3 / python3）
 ├─ src/spiking_lab/           # 包源码（models / stdp / tasks / network / analysis）
-├─ tests/                     # pytest 测试（55 个，含 7 个可选 Brian2 跨校验 + 9 个 notebook 执行）
+├─ tests/                     # pytest 测试（56 个，含 7 个可选 Brian2 跨校验 + 9 个 notebook 执行 + 1 个文档数字一致性校验）
 ├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
 ├─ docs/                      # 文章、讲稿
 └─ notebooks/                 # 中文 notebook 01–09
