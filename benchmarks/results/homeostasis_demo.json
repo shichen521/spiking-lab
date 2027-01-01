@@ -1,0 +1,33 @@
+{
+  "description": "Homeostatic synaptic scaling after dense current-based LIF network STDP",
+  "config": {
+    "n_exc": 80,
+    "n_inh": 20,
+    "p_connect": 0.1,
+    "duration_ms": 300.0,
+    "seed": 0
+  },
+  "stdp_spikes": {
+    "baseline": 613,
+    "stdp": 620
+  },
+  "excitatory_weights": {
+    "n_connected_plastic": 663,
+    "initial_mean_nA": 0.09999999999999998,
+    "stdp_mean_nA": 0.10110193002924706,
+    "stdp_drift_pct": 1.1019300292470782,
+    "scaled_mean_nA": 0.09999999999999999,
+    "scale_factor": 0.9891008012514864,
+    "mean_after_nA": 0.09999999999999999,
+    "n_scaled": 663,
+    "n_clipped": 0,
+    "min_after_nA": 0.04227523524079675,
+    "max_after_nA": 0.16111986849345147
+  },
+  "checks": {
+    "mean_restored": true,
+    "zeros_unchanged": true,
+    "inhibitory_weights_unchanged": true,
+    "bounds_respected": true
+  }
+}
