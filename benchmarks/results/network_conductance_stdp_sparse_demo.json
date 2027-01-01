@@ -1,0 +1,51 @@
+{
+  "params": {
+    "n_exc": 80,
+    "n_inh": 20,
+    "p_connect": 0.1,
+    "duration": 300.0,
+    "dt": 0.1,
+    "seed": 0,
+    "g_exc": 0.01,
+    "g_inh": 0.05,
+    "i_bg": 1.2,
+    "tau_exc": 5.0,
+    "tau_inh": 10.0,
+    "e_exc": 0.0,
+    "e_inh": -80.0,
+    "a_plus": 0.001,
+    "a_minus": 0.00105,
+    "tau_plus": 20.0,
+    "tau_minus": 20.0,
+    "w_min": 0.0,
+    "w_max": 0.1
+  },
+  "connectivity": {
+    "matrix_format": "csr",
+    "stored_synapses": 1052,
+    "plastic_excitatory_synapses": 813
+  },
+  "baseline": {
+    "spike_count": 558,
+    "mean_rate_hz": 18.6
+  },
+  "stdp": {
+    "spike_count": 559,
+    "mean_rate_hz": 18.633333333333336,
+    "weight_updates": 751,
+    "changed_synapses": 751,
+    "potentiated_synapses": 464,
+    "depressed_synapses": 287,
+    "max_abs_delta_uS": 0.007822856912820855,
+    "sum_delta_uS": 0.21747206084967255,
+    "min_exc_weight_uS": 0.0,
+    "max_exc_weight_uS": 0.017822856912820855
+  },
+  "checks": {
+    "weights_are_csr": true,
+    "inhibitory_weights_unchanged": true,
+    "no_new_connections": true,
+    "bounds_respected": true,
+    "weight_delta_consistent": true
+  }
+}
