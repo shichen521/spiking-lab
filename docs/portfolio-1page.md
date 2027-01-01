@@ -1,17 +1,17 @@
 # spiking-lab — 1 页作品集（v0.1.0）
 
-**一句话**：一个可复现、可教学、带测试的脉冲神经网络建模套件：LIF / Izhikevich / AdEx / Hodgkin–Huxley + STDP，9 个中文 notebook，67 个 pytest 测试（含 notebook 代码单元执行、解析 f-I 与 HH dt 收敛断言、网络/分析边界回归、稀疏 CSR 网络等价与规模测试、电导突触网络等价/方向/Brian2 跨校验、文档数字一致性校验），固定随机种子；LIF / Izhikevich / HH / AdEx / STDP 均已与 Brian2 2.11.0 对齐（最大差 1.35e-13 / 4.92e-12 / 8.52e-13 / 2.77e-10 mV，STDP 差 0），80E+20I LIF 网络与 Brian2 的 613/613 发放逐神经元时间戳一致（差 5.68e-14 ms），网络统计指标（平均率/群体直方图/Fano/ISI CV）两端最大差 ≤6.4e-16；稀疏 CSR 网络在 N=10,000（p=0.02）上 100 ms 仿真 14,260 发放、权重存储 24 MB；电导突触网络（µS 指数电导 + 反转电位）80E+20I 753/753 发放与 Brian2 逐时间戳一致。
+**一句话**：一个可复现、可教学、带测试的脉冲神经网络建模套件：LIF / Izhikevich / AdEx / Hodgkin–Huxley + STDP，9 个中文 notebook，73 个 pytest 测试（含 notebook 代码单元执行、解析 f-I 与 HH dt 收敛断言、网络/分析边界回归、稀疏 CSR 网络等价与规模测试、电导突触网络等价/方向/Brian2 跨校验、在线网络级 STDP 等价/方向/限幅测试、文档数字一致性校验），固定随机种子；LIF / Izhikevich / HH / AdEx / STDP 均已与 Brian2 2.11.0 对齐（最大差 1.35e-13 / 4.92e-12 / 8.52e-13 / 2.77e-10 mV，STDP 差 0），80E+20I LIF 网络与 Brian2 的 613/613 发放逐神经元时间戳一致（差 5.68e-14 ms），网络统计指标（平均率/群体直方图/Fano/ISI CV）两端最大差 ≤6.4e-16；稀疏 CSR 网络在 N=10,000（p=0.02）上 100 ms 仿真 14,260 发放、权重存储 24 MB；电导突触网络（µS 指数电导 + 反转电位）80E+20I 753/753 发放与 Brian2 逐时间戳一致；稠密 LIF 网络接入在线配对型 STDP（830 个已有兴奋性突触改变，抑制不变、无新连接、限幅有效）。
 
 ## 解决什么问题
 
 学计算神经/SNN 时最常见的坑是「模型跑出来了但不可复现、参数和代码散落」。spiking-lab 把三个经典单神经元模型与 STDP 放进一个固定结构：同一套 `simulate_*` 接口、固定种子、JSON 结果、pytest + `verify.ps1` 一键验收；中文 notebook 从公式讲到结果。
 
-## 可验证数字（本机实跑，2026-12-26；2027-01-01 更新：67 tests + 网络级校验、边界回归、稀疏与电导网络）
+## 可验证数字（本机实跑，2026-12-26；2027-01-01 更新：73 tests + 网络级校验、边界回归、稀疏/电导网络与在线 STDP）
 
 | 项 | 结果 |
 |---|---|
-| 测试 | `python -m pytest tests -q` → 67 passed（9 个 notebook 代码单元执行、解析 f-I、HH dt 收敛、8 路 Brian2 交叉验证、网络/分析边界与非法参数回归、稀疏 CSR 网络等价/种子/规模测试、电导网络等价/方向/种子测试、文档数字一致性） |
-| 一键验收 | `verify.ps1` → `SPIKING_LAB_VERIFY: PASS`（自动探测可用 Python，本机 2027-01-01 实跑 67 passed in 8.35s；`-Python` 可显式指定） |
+| 测试 | `python -m pytest tests -q` → 73 passed（9 个 notebook 代码单元执行、解析 f-I、HH dt 收敛、8 路 Brian2 交叉验证、网络/分析边界与非法参数回归、稀疏 CSR 网络等价/种子/规模测试、电导网络等价/方向/种子测试、在线 STDP 基线等价/限幅/确定性/参数测试、文档数字一致性） |
+| 一键验收 | `verify.ps1` → `SPIKING_LAB_VERIFY: PASS`（自动探测可用 Python，本机 2027-01-01 实跑 73 passed in 9.82s；`-Python` 可显式指定） |
 | LIF | 200 ms，I=1.5 nA，20–180 ms → 5 spikes；vs Brian2 Δv 1.35e-13 mV，7/7 匹配 |
 | Izhikevich | 400 ms，I=10，20–180 ms → 9 spikes；vs Brian2 Δv 4.92e-12、Δu 1.07e-14，10/10 匹配 |
 | AdEx | 500 ms，I=700 pA → 5 spikes；vs Brian2 Δv 2.77e-10、Δw 1.02e-12，5/5 匹配 |
@@ -21,15 +21,16 @@
 | 网络统计指标 | 同一网络 10 ms 分箱：平均发放率 20.4333 Hz、30 箱群体率直方图、逐神经元 Fano 均值 0.7957、ISI CV 均值 0.0532（99 个 ≥3 发放神经元）；ours vs Brian2 最大绝对差：平均率/直方图/Fano 为 0，ISI CV 6.38e-16（阈值 1e-9） |
 | 稀疏网络（CSR） | `simulate_lif_network_sparse`：同一权重矩阵下与稠密动力学逐发放一致（时间戳/计数相同、v_final 差 0）。100 ms 基准：sparse N=10,000（8000E+2000I, p=0.02）nnz=1,999,379、权重存储 24,032,552 B、14,260 发放、3.361 s（dense N=1000 为 8,000,000 B、1803 发放、0.155 s；耗时机依赖） |
 | 电导网络（AMPA/GABA_A 型指数电导） | `simulate_lif_network_conductance(_sparse)`：80E+20I，300 ms，seed=0 → 753 发放，与 Brian2 2.11.0 753/753 逐神经元时间戳一致（最大差 5.68e-14 ms，计数一致）；同权重稠密/稀疏一致。方向检验（40E+10I，200 ms）：基准 187、无抑制 343、无兴奋 135 发放 |
+| 在线网络级 STDP | `spiking_lab.plasticity.simulate_lif_network_stdp`：稠密 80E+20I，300 ms，seed=0，a+=0.01 / a-=0.0105 / tau±=20 ms / w∈[0,1] nA → 830 个已有兴奋性突触改变（441 增强 / 389 减弱，max|Δw|=0.06290 nA，sum Δw=1.1039 nA）；抑制权重不变、无新连接、限幅有效；基线 613 发放 / 20.43 Hz → STDP 620 发放 / 20.67 Hz；零学习幅值时与 `simulate_lif_network` 逐发放/逐权重完全一致 |
 | 数值稳定性 | HH dt 收敛阶 3.68/3.86/3.94（期望 4）；dt=0.1 发散（误差曲线边界） |
 | SNN 玩具任务 | 60 次线索 A + 教师配对 → w=[0.9673, 0.5]；A 发放 [10.0] ms，B 不发放 |
-| 发布 | 当前树重建（2027-01-01，Round 9）：`python -m build --no-isolation` → wheel 11,876 B / sdist 78,540 B；sdist 解压后 pytest **67 passed**（8.67 s）；干净 `--system-site-packages` venv 安装 wheel 后 `import spiking_lab.network` 成功且含 `simulate_lif_network_conductance(_sparse)`（0.1.0，来自 site-packages）。首轮 sdist 因 `MANIFEST.in` 未含 `docs/` 使文档一致性测试失败，已补 `recursive-include docs *.md` 修复 |
+| 发布 | 当前树重建（2027-01-01，Round 10）：`python -m build --no-isolation` → wheel 14,288 B / sdist 83,182 B；sdist 解压后 pytest **73 passed**（11.01 s）；干净 `--system-site-packages` venv 安装 wheel 后 `from spiking_lab.plasticity import simulate_lif_network_stdp` 成功（0.1.0，来自 site-packages）。首轮 sdist 因 `MANIFEST.in` 未含 `docs/` 使文档一致性测试失败，已补 `recursive-include docs *.md` 修复 |
 
 ## 交付物
 
 - 代码：`src/spiking_lab/{models,stdp,tasks,network,analysis}.py`
 - notebooks：`notebooks/01-lif.ipynb` … `07-balanced-network.ipynb`
-- 基准：`benchmarks/{fi_curve,toy_stdp_learning,toy_task,compare_brian2_lif,compare_brian2_network,compare_brian2_network_stats,compare_brian2_conductance,dt_convergence,lif_analytic,network_sparse_scaling,plot_results}.py` + `benchmarks/results/*.json` + `docs/images/*.png`
+- 基准：`benchmarks/{fi_curve,toy_stdp_learning,toy_task,compare_brian2_lif,compare_brian2_network,compare_brian2_network_stats,compare_brian2_conductance,network_sparse_scaling,network_stdp_demo,dt_convergence,lif_analytic,plot_results}.py` + `benchmarks/results/*.json` + `docs/images/*.png`
 - 文档：`README.md`、`CHANGELOG.md`、`CITATION.cff`、`docs/article-01-spiking-models.md`、`docs/article-02-brian2-fix-campaign.md`、`docs/model-card.md`、`docs/talk-hh-izhikevich-10min.md`、`docs/release-v0.1.md`
 - 本地 git：`main`，tag `v0.1.0`；GitHub 仓库 `https://github.com/shichen521/spiking-lab`（2026-12-26 已推送，CI 通过）
 

@@ -1,0 +1,37 @@
+{
+  "params": {
+    "n_exc": 80,
+    "n_inh": 20,
+    "p_connect": 0.1,
+    "duration": 300.0,
+    "dt": 0.1,
+    "seed": 0,
+    "a_plus": 0.01,
+    "a_minus": 0.0105,
+    "tau_plus": 20.0,
+    "tau_minus": 20.0,
+    "w_min": 0.0,
+    "w_max": 1.0
+  },
+  "baseline": {
+    "spike_count": 613,
+    "mean_rate_hz": 20.433333333333334
+  },
+  "stdp": {
+    "spike_count": 620,
+    "mean_rate_hz": 20.66666666666667,
+    "weight_updates": 830,
+    "changed_synapses": 830,
+    "potentiated_synapses": 441,
+    "depressed_synapses": 389,
+    "max_abs_delta_nA": 0.06289529670746422,
+    "sum_delta_nA": 1.1039285223559951,
+    "min_exc_weight_nA": 0.0,
+    "max_exc_weight_nA": 0.16289529670746422
+  },
+  "checks": {
+    "inhibitory_weights_unchanged": true,
+    "no_new_connections": true,
+    "bounds_respected": true
+  }
+}

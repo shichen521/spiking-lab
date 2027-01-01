@@ -1,0 +1,185 @@
+"""Online spike-timing-dependent plasticity in a LIF network.
+
+The network is the dense current-based LIF network from
+:mod:`spiking_lab.network`: ``n_exc`` excitatory and ``n_inh`` inhibitory
+neurons, random connectivity sampled from a fixed seed. Only excitatory
+corticocortical synapses (``pre < n_exc``, including connections onto
+inhibitory neurons) are plastic; inhibitory weights are fixed and zero
+connections do not become structural connections.
+
+The plasticity rule is the classic pair-based exponential STDP expressed with
+one pre-synaptic trace ``x`` and one post-synaptic trace ``y``:
+
+* pre-synaptic spikes increment ``x``; it decays as ``exp(-dt / tau_plus)``;
+* post-synaptic spikes increment ``y``; it decays as ``exp(-dt / tau_minus)``;
+* when neuron ``i`` spikes, every connected excitatory afferent ``j`` receives
+  ``+a_plus * x_j`` (causal pre->post pairs);
+* when excitatory neuron ``j`` spikes, each connected target ``i`` receives
+  ``-a_minus * y_i`` (anti-causal post->pre pairs);
+* weights are clipped to ``[w_min, w_max]`` after every update.
+
+Traces are decayed before a step's spike detection and incremented after the
+weight update, so spikes in the same time step (zero-lag pairs) produce no
+change. This is a minimal online realization of the pair rule in
+:mod:`spiking_lab.stdp` for a recurrent network; it is not a full
+reward-modulated or triplet STDP model.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from .network import _sample_network_weights, _validate_network_params
+
+
+def _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max):
+    if a_plus < 0 or a_minus < 0:
+        raise ValueError("a_plus and a_minus must be non-negative")
+    if tau_plus <= 0 or tau_minus <= 0:
+        raise ValueError("tau_plus and tau_minus must be positive")
+    if w_min < 0 or w_min > w_max:
+        raise ValueError("weights bounds must satisfy 0 <= w_min <= w_max")
+
+
+def simulate_lif_network_stdp(
+    n_exc: int = 80,
+    n_inh: int = 20,
+    p_connect: float = 0.1,
+    weight_exc: float = 0.1,
+    weight_inh: float = 0.5,
+    i_bg: float = 1.2,
+    duration: float = 300.0,
+    dt: float = 0.1,
+    tau_m: float = 20.0,
+    tau_syn: float = 5.0,
+    v_rest: float = -65.0,
+    v_reset: float = -70.0,
+    v_th: float = -55.0,
+    r_m: float = 10.0,
+    t_ref: float = 2.0,
+    seed: int = 0,
+    a_plus: float = 0.01,
+    a_minus: float = 0.0105,
+    tau_plus: float = 20.0,
+    tau_minus: float = 20.0,
+    w_min: float = 0.0,
+    w_max: float = 1.0,
+):
+    """Simulate a dense LIF network with online pair-based STDP.
+
+    Network parameters match :func:`spiking_lab.network.simulate_lif_network`
+    (current-based synapses, mV/ms/nA units). ``a_plus`` / ``a_minus`` are the
+    LTP / LTD per-pair amplitudes and ``tau_plus`` / ``tau_minus`` the trace
+    time constants (ms). Initial positive excitatory weights are clipped to
+    ``[w_min, w_max]`` before the simulation; connections with zero initial
+    weight stay silent and are not created by plasticity.
+
+    Returns the same keys as :func:`simulate_lif_network` plus
+    ``initial_weights``, ``weight_delta`` and ``weight_updates`` (the number of
+    synaptic weight values changed at least once).
+    """
+    _validate_network_params(
+        n_exc,
+        n_inh,
+        p_connect,
+        weight_exc,
+        weight_inh,
+        duration,
+        dt,
+        tau_m,
+        tau_syn,
+        t_ref,
+    )
+    _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max)
+
+    n_total = n_exc + n_inh
+    weights = _sample_network_weights(
+        n_exc,
+        n_inh,
+        p_connect,
+        weight_exc,
+        weight_inh,
+        seed,
+        sparse_weights=False,
+    )
+    exc_mask = weights[:n_exc, :] > 0
+    weights[:n_exc, :] = np.where(
+        exc_mask, np.clip(weights[:n_exc, :], w_min, w_max), 0.0
+    )
+    initial_weights = weights.copy()
+
+    n_steps = int(round(duration / dt))
+    decay = np.exp(-dt / tau_syn)
+    decay_pre = np.exp(-dt / tau_plus)
+    decay_post = np.exp(-dt / tau_minus)
+    ref_steps = int(round(t_ref / dt))
+
+    v = np.full(n_total, float(v_rest))
+    i_syn = np.zeros(n_total, dtype=float)
+    ref = np.zeros(n_total, dtype=int)
+    pre_trace = np.zeros(n_exc, dtype=float)
+    post_trace = np.zeros(n_total, dtype=float)
+
+    spike_neurons = []
+    spike_times = []
+    counts = np.zeros(n_total, dtype=int)
+    ever_changed = np.zeros_like(exc_mask)
+
+    for step in range(n_steps):
+        pre_trace *= decay_pre
+        post_trace *= decay_post
+
+        active = ref == 0
+        if np.any(active):
+            dv = dt / tau_m * (
+                -(v[active] - v_rest) + r_m * (i_bg + i_syn[active])
+            )
+            v[active] += dv
+        spiked = active & (v >= v_th)
+        if np.any(spiked):
+            idx = np.nonzero(spiked)[0]
+            spike_neurons.append(idx)
+            spike_times.append(np.full(idx.size, step * dt))
+            counts[idx] += 1
+            v[idx] = v_reset
+            ref[idx] = ref_steps
+
+        # Synaptic transmission uses the weights as they were before this
+        # step's plasticity update.
+        i_syn = i_syn * decay + spiked.astype(float) @ weights
+
+        if np.any(spiked):
+            post_spiked = spiked.astype(float)
+            ltp = a_plus * np.outer(pre_trace, post_spiked)
+            ltd = a_minus * np.outer(spiked[:n_exc].astype(float), post_trace)
+            delta = np.where(exc_mask, ltp - ltd, 0.0)
+            updated = weights[:n_exc, :] + delta
+            clipped = np.where(exc_mask, np.clip(updated, w_min, w_max), 0.0)
+            changed = exc_mask & (clipped != weights[:n_exc, :])
+            if np.any(changed):
+                ever_changed |= changed
+                weights[:n_exc, :] = clipped
+            pre_trace += spiked[:n_exc]
+            post_trace += post_spiked
+
+        ref[ref > 0] -= 1
+
+    if spike_neurons:
+        spike_neurons_arr = np.concatenate(spike_neurons).astype(int)
+        spike_times_arr = np.concatenate(spike_times).astype(float)
+    else:
+        spike_neurons_arr = np.array([], dtype=int)
+        spike_times_arr = np.array([], dtype=float)
+
+    rates = counts / (duration / 1000.0)
+    return {
+        "spike_times": spike_times_arr,
+        "spike_neurons": spike_neurons_arr,
+        "rates": rates,
+        "counts": counts,
+        "weights": weights,
+        "v_final": v,
+        "initial_weights": initial_weights,
+        "weight_delta": weights - initial_weights,
+        "weight_updates": int(ever_changed.sum()),
+    }
