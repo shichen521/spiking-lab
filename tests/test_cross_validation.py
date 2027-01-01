@@ -16,6 +16,7 @@ from spiking_lab.models import (
     simulate_izhikevich,
     simulate_lif,
 )
+from spiking_lab.network import simulate_lif_network
 from spiking_lab.stdp import stdp_pair_change
 
 
@@ -81,3 +82,21 @@ def test_stdp_pair_matches_brian2():
         ours = 0.5 + stdp_pair_change(dt_ms)
         ref = mod.brian2_stdp_pair(dt_ms)
         assert abs(ours - ref) < 1e-9
+
+
+def test_lif_network_matches_brian2_euler():
+    bench = Path(__file__).resolve().parents[1] / "benchmarks" / "compare_brian2_network.py"
+    spec = importlib.util.spec_from_file_location("compare_brian2_network", bench)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    params = dict(mod.NETWORK_KW, n_exc=40, n_inh=10, duration=200.0)
+    ours = simulate_lif_network(**params)
+    t_ref, n_ref = mod.brian2_lif_network(ours["weights"], params)
+    t_ours, n_ours = mod._sorted_spikes(ours["spike_times"], ours["spike_neurons"])
+
+    assert t_ours.size == t_ref.size > 0
+    assert np.array_equal(n_ours, n_ref)
+    assert np.max(np.abs(t_ours - t_ref)) < 1e-9
+    expected_counts = np.bincount(n_ref, minlength=ours["counts"].size)
+    assert np.array_equal(ours["counts"], expected_counts)

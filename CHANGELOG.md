@@ -10,6 +10,7 @@
 - Added `spiking_lab.models.simulate_adex` (adaptive exponential integrate-and-fire, Euler; 3 tests in `tests/test_adex.py`).
 - Added notebook `09-adex.ipynb` (adaptation current reduces 700 pA firing from 30 to 9 spikes in 1000 ms).
 - Tests: now 49 pytest tests (including 9 notebook executions and 5 optional Brian2 cross-validation tests); the Brian2 cross-validation now covers AdEx as well.
+- 2027-01-01: Added network-level Brian2 cross-validation (`benchmarks/compare_brian2_network.py`): the 80E+20I LIF network (300 ms, seed 0) matches Brian2 2.11.0 on 613/613 spike pairs neuron-by-neuron (max spike-time difference 5.68e-14 ms; per-neuron counts identical), using an effective synaptic time constant so Brian2's Euler decay equals `exp(-dt/tau_syn)` exactly. New test `test_lif_network_matches_brian2_euler`; 50 pytest tests total (6 optional Brian2 cross-checks + 9 notebook executions).
 
 ## 0.1.0 — 2026-12-25
 
