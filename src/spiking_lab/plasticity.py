@@ -142,6 +142,102 @@ def _validate_reward_params(
     )
 
 
+def _validate_dopamine_deltas(
+    dopamine_deltas,
+    dopamine_times,
+    duration,
+    dt,
+):
+    """Validate explicit signed per-step dopamine increments.
+
+    Returns ``None`` when ``dopamine_deltas`` is ``None``; otherwise returns a
+    float array of length ``round(duration / dt)``. ``dopamine_times`` and
+    ``dopamine_deltas`` are mutually exclusive. Each entry is the signed
+    dopamine concentration jump applied at that simulation step.
+    """
+    if dopamine_deltas is None:
+        return None
+    if dopamine_times is not None:
+        raise ValueError(
+            "dopamine_times and dopamine_deltas must not both be given"
+        )
+    try:
+        deltas = np.asarray(list(dopamine_deltas), dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "dopamine_deltas must be a sequence of finite numbers"
+        ) from exc
+    if deltas.ndim != 1:
+        raise ValueError("dopamine_deltas must be a one-dimensional sequence")
+    if not np.all(np.isfinite(deltas)):
+        raise ValueError("dopamine_deltas must be finite")
+    n_steps = int(round(duration / dt))
+    if deltas.size != n_steps:
+        raise ValueError(
+            "dopamine_deltas must have length "
+            f"{n_steps} (round(duration / dt))"
+        )
+    return deltas
+
+
+def _prepare_reward(
+    dopamine_times,
+    dopamine_amount,
+    dopamine_baseline,
+    dopamine_tau,
+    eligibility_tau,
+    duration,
+    dt,
+    dopamine_deltas=None,
+):
+    """Normalise reward gating for the current-based STDP core.
+
+    Returns ``None`` when reward modulation is disabled, otherwise a 5-tuple
+    ``(step_amounts, per_step_scale, baseline, reward_tau, eligibility_tau)``
+    where ``step_amounts`` is a float array of length ``round(duration / dt)``
+    and the effective dopamine jump at step ``step`` equals
+    ``step_amounts[step] * per_step_scale``. For ``dopamine_times`` inputs this
+    reproduces ``_validate_reward_params`` exactly; for ``dopamine_deltas``
+    inputs ``step_amounts`` already holds the signed deltas and the scale is 1.
+    """
+    if dopamine_deltas is None:
+        reward = _validate_reward_params(
+            dopamine_times,
+            dopamine_amount,
+            dopamine_baseline,
+            dopamine_tau,
+            eligibility_tau,
+            duration,
+            dt,
+        )
+        if reward is None:
+            return None
+        release_counts, amount, baseline, reward_tau, elig_tau = reward
+        return (
+            release_counts.astype(float) * amount,
+            1.0,
+            baseline,
+            reward_tau,
+            elig_tau,
+        )
+    deltas = _validate_dopamine_deltas(
+        dopamine_deltas, dopamine_times, duration, dt
+    )
+    if not np.isfinite(dopamine_baseline) or dopamine_baseline < 0.0:
+        raise ValueError("dopamine_baseline must be finite and non-negative")
+    if not np.isfinite(dopamine_tau) or dopamine_tau <= 0.0:
+        raise ValueError("dopamine_tau must be finite and positive")
+    if not np.isfinite(eligibility_tau) or eligibility_tau <= 0.0:
+        raise ValueError("eligibility_tau must be finite and positive")
+    return (
+        deltas,
+        1.0,
+        float(dopamine_baseline),
+        float(dopamine_tau),
+        float(eligibility_tau),
+    )
+
+
 def _validate_homeostasis_goal(
     homeostasis_interval,
     homeostasis_target_mean,
@@ -540,8 +636,13 @@ def _simulate_stdp_dynamics(
     dopamine_baseline=0.0,
     dopamine_tau=200.0,
     eligibility_tau=1000.0,
+    dopamine_deltas=None,
 ):
     """Shared current-based LIF dynamics for dense or scipy.sparse STDP weights.
+
+    Reward gating accepts either ``dopamine_times`` (release counts scaled by
+    ``dopamine_amount``) or ``dopamine_deltas`` (signed per-step jumps, mutually
+    exclusive with ``dopamine_times``).
 
     ``weights`` stores current weights (``weights[pre, post]``): positive
     excitatory, negative inhibitory. Dense and CSR inputs share the same state
@@ -572,11 +673,14 @@ def _simulate_stdp_dynamics(
     ``dw/dt = c * (n - dopamine_baseline)`` analytically using the start-of-
     interval ``c`` and ``n`` (after events at that step), then ``c`` and
     ``n`` decay; weights are clipped to ``[w_min, w_max]``.
+    Alternatively, signed per-step ``dopamine_deltas`` (mutually exclusive
+    with ``dopamine_times``) supplies ``round(duration / dt)`` finite dopamine
+    jumps directly, applied as signed concentration increments at each step.
     """
     triplet = _validate_triplet_params(
         a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
     )
-    reward = _validate_reward_params(
+    reward = _prepare_reward(
         dopamine_times,
         dopamine_amount,
         dopamine_baseline,
@@ -584,6 +688,7 @@ def _simulate_stdp_dynamics(
         eligibility_tau,
         duration,
         dt,
+        dopamine_deltas=dopamine_deltas,
     )
     is_sparse = sparse.issparse(weights)
     if is_sparse:
@@ -861,6 +966,7 @@ def simulate_lif_network_stdp(
     dopamine_baseline: float = 0.0,
     dopamine_tau: float = 200.0,
     eligibility_tau: float = 1000.0,
+    dopamine_deltas=None,
 ):
     """Simulate a dense LIF network with online pair-based STDP.
 
@@ -971,6 +1077,7 @@ def simulate_lif_network_stdp(
         dopamine_baseline=dopamine_baseline,
         dopamine_tau=dopamine_tau,
         eligibility_tau=eligibility_tau,
+        dopamine_deltas=dopamine_deltas,
     )
 
 
@@ -1147,6 +1254,7 @@ def simulate_lif_network_stdp_sparse(
     dopamine_baseline: float = 0.0,
     dopamine_tau: float = 200.0,
     eligibility_tau: float = 1000.0,
+    dopamine_deltas=None,
 ):
     """Sparse-connectivity LIF network with online pair-based STDP.
 
@@ -1174,6 +1282,8 @@ def simulate_lif_network_stdp_sparse(
     Optional dopamine-modulated (three-factor) STDP follows
     :func:`simulate_lif_network_stdp` (``dopamine_times``,
     ``dopamine_amount``, ``dopamine_baseline``, ``dopamine_tau``,
+    Signed per-step ``dopamine_deltas`` (mutually exclusive with
+    ``dopamine_times``) is also supported with the same eligibility dynamics.
     ``eligibility_tau``); eligibility is stored per existing CSR edge and CSR
     structure is preserved.
     """
@@ -1246,6 +1356,7 @@ def simulate_lif_network_stdp_sparse(
         dopamine_baseline=dopamine_baseline,
         dopamine_tau=dopamine_tau,
         eligibility_tau=eligibility_tau,
+        dopamine_deltas=dopamine_deltas,
     )
 
 
