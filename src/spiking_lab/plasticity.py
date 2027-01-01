@@ -30,7 +30,11 @@ from __future__ import annotations
 import numpy as np
 from scipy import sparse
 
-from .network import _sample_network_weights, _validate_network_params
+from .network import (
+    _sample_network_weights,
+    _validate_conductance_params,
+    _validate_network_params,
+)
 
 
 def _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max):
@@ -330,5 +334,170 @@ def simulate_lif_network_stdp_sparse(
         "v_final": v,
         "initial_weights": initial_weights,
         "weight_delta": weight_delta,
+        "weight_updates": int(ever_changed.sum()),
+    }
+
+
+def simulate_lif_network_conductance_stdp(
+    n_exc: int = 80,
+    n_inh: int = 20,
+    p_connect: float = 0.1,
+    g_exc: float = 0.01,
+    g_inh: float = 0.05,
+    i_bg: float = 1.2,
+    duration: float = 300.0,
+    dt: float = 0.1,
+    tau_m: float = 20.0,
+    tau_exc: float = 5.0,
+    tau_inh: float = 10.0,
+    v_rest: float = -65.0,
+    v_reset: float = -70.0,
+    v_th: float = -55.0,
+    r_m: float = 10.0,
+    t_ref: float = 2.0,
+    e_exc: float = 0.0,
+    e_inh: float = -80.0,
+    seed: int = 0,
+    a_plus: float = 0.001,
+    a_minus: float = 0.00105,
+    tau_plus: float = 20.0,
+    tau_minus: float = 20.0,
+    w_min: float = 0.0,
+    w_max: float = 0.1,
+):
+    """Conductance-based LIF network with online pair-based STDP.
+
+    Same conductance dynamics as :func:`simulate_lif_network_conductance`
+    (exponential conductances in microsiemens with reversal potentials) and
+    the same trace-based STDP rule as :func:`simulate_lif_network_stdp`.
+    Excitatory weights are peak conductance increments ``g_exc`` (uS);
+    inhibitory weights are negative and fixed. Only existing positive
+    excitatory connections (``weights[:n_exc, :] > 0``) are plastic and are
+    clipped to ``[w_min, w_max]`` (defaults ``[0, 0.1]`` uS); zero-weight
+    pairs never become new connections. ``a_plus`` and ``a_minus`` are in
+    microsiemens. With zero learning amplitudes the result matches
+    :func:`simulate_lif_network_conductance` spike-for-spike and
+    weight-for-weight. Synaptic transmission uses the weights from before
+    the current step's STDP update.
+    """
+    _validate_conductance_params(
+        n_exc,
+        n_inh,
+        p_connect,
+        g_exc,
+        g_inh,
+        duration,
+        dt,
+        tau_m,
+        tau_exc,
+        tau_inh,
+        t_ref,
+        e_exc,
+        e_inh,
+    )
+    _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max)
+
+    n_total = n_exc + n_inh
+    weights = _sample_network_weights(
+        n_exc,
+        n_inh,
+        p_connect,
+        g_exc,
+        g_inh,
+        seed,
+        sparse_weights=False,
+    )
+    exc_mask = weights[:n_exc, :] > 0.0
+    weights[:n_exc, :][exc_mask] = np.clip(
+        weights[:n_exc, :][exc_mask], w_min, w_max
+    )
+    initial_weights = weights.copy()
+
+    n_steps = int(round(duration / dt))
+    decay_exc = np.exp(-dt / tau_exc)
+    decay_inh = np.exp(-dt / tau_inh)
+    decay_pre = np.exp(-dt / tau_plus)
+    decay_post = np.exp(-dt / tau_minus)
+    ref_steps = int(round(t_ref / dt))
+
+    v = np.full(n_total, float(v_rest))
+    g_e = np.zeros(n_total, dtype=float)
+    g_i = np.zeros(n_total, dtype=float)
+    ref = np.zeros(n_total, dtype=int)
+    pre_trace = np.zeros(n_exc, dtype=float)
+    post_trace = np.zeros(n_total, dtype=float)
+    ever_changed = np.zeros_like(exc_mask, dtype=bool)
+
+    spike_neurons = []
+    spike_times = []
+    counts = np.zeros(n_total, dtype=int)
+
+    for step in range(n_steps):
+        pre_trace *= decay_pre
+        post_trace *= decay_post
+
+        active = ref == 0
+        if np.any(active):
+            dv = dt / tau_m * (
+                -(v[active] - v_rest)
+                - r_m * g_e[active] * (v[active] - e_exc)
+                - r_m * g_i[active] * (v[active] - e_inh)
+                + r_m * i_bg
+            )
+            v[active] += dv
+        spiked = active & (v >= v_th)
+        if np.any(spiked):
+            idx = np.nonzero(spiked)[0]
+            spike_neurons.append(idx)
+            spike_times.append(np.full(idx.size, step * dt))
+            counts[idx] += 1
+            v[idx] = v_reset
+            ref[idx] = ref_steps
+
+        # Conductance increments use the weights before this step's update.
+        g_e = g_e * decay_exc + spiked[:n_exc].astype(float) @ weights[:n_exc, :]
+        g_i = g_i * decay_inh + spiked[n_exc:].astype(float) @ (
+            -weights[n_exc:, :]
+        )
+
+        if np.any(spiked):
+            post_spiked = spiked.astype(float)
+            ltp = a_plus * pre_trace[:, None] * post_spiked[None, :]
+            ltd = (
+                a_minus
+                * spiked[:n_exc, None].astype(float)
+                * post_trace[None, :]
+            )
+            old_exc = weights[:n_exc, :][exc_mask]
+            new_exc = np.clip(
+                old_exc + (ltp[exc_mask] - ltd[exc_mask]), w_min, w_max
+            )
+            changed_exc = new_exc != old_exc
+            if np.any(changed_exc):
+                exc_view = weights[:n_exc, :]
+                exc_view[exc_mask] = new_exc
+                ever_changed[exc_mask] |= changed_exc
+            pre_trace += spiked[:n_exc]
+            post_trace += post_spiked
+
+        ref[ref > 0] -= 1
+
+    if spike_neurons:
+        spike_neurons_arr = np.concatenate(spike_neurons).astype(int)
+        spike_times_arr = np.concatenate(spike_times).astype(float)
+    else:
+        spike_neurons_arr = np.array([], dtype=int)
+        spike_times_arr = np.array([], dtype=float)
+
+    rates = counts / (duration / 1000.0)
+    return {
+        "spike_times": spike_times_arr,
+        "spike_neurons": spike_neurons_arr,
+        "rates": rates,
+        "counts": counts,
+        "weights": weights,
+        "v_final": v,
+        "initial_weights": initial_weights,
+        "weight_delta": weights - initial_weights,
         "weight_updates": int(ever_changed.sum()),
     }
