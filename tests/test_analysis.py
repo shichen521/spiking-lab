@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from spiking_lab.analysis import (
     fano_factor,
@@ -63,3 +64,55 @@ def test_bin_edges_truncated_final_window():
     assert np.allclose(edges, [0.0, 10.0, 20.0, 25.0])
     # Last bin is 5 ms wide: 1 spike / (0.005 s * 2 neurons) = 100 Hz.
     assert np.allclose(rates, [50.0, 50.0, 100.0])
+
+
+def test_empty_inputs_and_nan_boundaries():
+    assert list(spike_counts([], 3)) == [0, 0, 0]
+    rates, counts = firing_rates([], 3, 1000.0)
+    assert np.allclose(rates, 0.0)
+    assert list(counts) == [0, 0, 0]
+
+    # No neurons with spikes: CV is nan everywhere.
+    assert np.all(np.isnan(isi_cv([], [], 3)))
+    # Exactly three spikes -> two ISIs [10, 20] -> mean 15, std 5, CV 1/3.
+    cv = isi_cv([0.0, 10.0, 30.0], [0, 0, 0], 1)
+    assert np.isclose(cv[0], 1.0 / 3.0)
+    # Simultaneous spikes -> mean ISI 0 -> CV undefined (nan).
+    cv = isi_cv([0.0, 0.0, 0.0], [0, 0, 0], 1)
+    assert np.isnan(cv[0])
+
+    # Empty spike list -> zero-rate histogram over the full duration.
+    edges, hist = population_rate_histogram(
+        [], population_size=4, duration=30.0, bin_ms=10.0
+    )
+    assert np.allclose(edges, [0.0, 10.0, 20.0, 30.0])
+    assert np.allclose(hist, 0.0)
+
+
+def test_analysis_invalid_arguments():
+    with pytest.raises(ValueError):
+        firing_rates([0], 1, 0.0)
+    with pytest.raises(ValueError):
+        firing_rates([0], 1, -10.0)
+    for kwargs in (
+        {"duration": 0.0},
+        {"duration": -1.0},
+        {"bin_ms": 0.0},
+        {"bin_ms": -2.0},
+    ):
+        with pytest.raises(ValueError):
+            fano_factor(
+                [1.0], [0], 1, **{"duration": 10.0, "bin_ms": 1.0, **kwargs}
+            )
+    for kwargs in (
+        {"population_size": 0},
+        {"population_size": -1},
+        {"duration": 0.0},
+        {"bin_ms": 0.0},
+        {"bin_ms": -1.0},
+    ):
+        with pytest.raises(ValueError):
+            population_rate_histogram(
+                [1.0],
+                **{"population_size": 2, "duration": 10.0, "bin_ms": 1.0, **kwargs},
+            )

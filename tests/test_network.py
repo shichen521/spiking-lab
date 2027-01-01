@@ -75,3 +75,50 @@ def test_network_invalid_arguments():
     ):
         with pytest.raises(ValueError):
             simulate_lif_network(**kwargs)
+
+
+def test_network_valid_boundary_parameters():
+    # p_connect=0 and zero weights: no synapses, deterministic no-spike network.
+    res = simulate_lif_network(
+        n_exc=2, n_inh=1, p_connect=0.0, i_bg=0.0, duration=1.0, seed=0
+    )
+    assert res["weights"].shape == (3, 3)
+    assert np.all(res["weights"] == 0.0)
+    assert res["counts"].sum() == 0
+
+    # p_connect=1: dense weights with correct signs.
+    res = simulate_lif_network(
+        n_exc=2, n_inh=1, p_connect=1.0, i_bg=0.0, duration=1.0, seed=0
+    )
+    w = res["weights"]
+    assert np.all(w[:2, :] == 0.1)
+    assert np.all(w[2:, :] == -0.5)
+
+    # Zero weight magnitudes are valid and produce no synaptic weights.
+    res = simulate_lif_network(
+        n_exc=2,
+        n_inh=1,
+        p_connect=1.0,
+        weight_exc=0.0,
+        weight_inh=0.0,
+        i_bg=0.0,
+        duration=1.0,
+        seed=0,
+    )
+    assert np.all(res["weights"] == 0.0)
+
+    # Pure inhibitory or pure excitatory networks are valid.
+    inh = simulate_lif_network(n_exc=0, n_inh=5, i_bg=0.0, duration=1.0, seed=0)
+    assert inh["weights"].shape == (5, 5)
+    assert np.all(inh["weights"] <= 0.0)
+    exc = simulate_lif_network(n_exc=5, n_inh=0, i_bg=0.0, duration=1.0, seed=0)
+    assert exc["weights"].shape == (5, 5)
+    assert np.all(exc["weights"] >= 0.0)
+
+    # t_ref=0 disables the refractory period; t_ref>0 delays later spikes.
+    base = dict(n_exc=1, n_inh=0, p_connect=0.0, i_bg=2.0, duration=100.0, dt=0.1)
+    free = simulate_lif_network(**base, t_ref=0.0)
+    with_ref = simulate_lif_network(**base, t_ref=2.0)
+    assert free["counts"].sum() > 0
+    assert np.isclose(free["spike_times"][0], with_ref["spike_times"][0])
+    assert with_ref["spike_times"][1] > free["spike_times"][1]
