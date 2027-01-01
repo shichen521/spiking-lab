@@ -31,7 +31,7 @@ contributions ``a3_plus`` and ``a3_minus`` on top of the pair terms
 ``a_plus`` and ``a_minus``. With the triplet amplitudes left at ``None`` the
 pair-only behaviour is unchanged.
 
-The current-based dense and sparse functions optionally enable
+The current-based and conductance-based dense and sparse functions optionally enable
 dopamine-modulated (three-factor) STDP following the structure of Izhikevich
 (2007): pair/triplet STDP increments accumulate in a per-edge eligibility
 trace ``c`` that decays with ``eligibility_tau``; a global dopamine
@@ -203,6 +203,11 @@ def _simulate_conductance_stdp_dynamics(
     a3_minus=None,
     tau_plus_triplet=101.0,
     tau_minus_triplet=110.0,
+    dopamine_times=None,
+    dopamine_amount=0.01,
+    dopamine_baseline=0.0,
+    dopamine_tau=200.0,
+    eligibility_tau=1000.0,
 ):
     """Shared conductance-LIF dynamics for dense or scipy.sparse STDP weights.
 
@@ -227,9 +232,28 @@ def _simulate_conductance_stdp_dynamics(
     the slow pre trace uses ``tau_plus_triplet`` and the slow post trace uses
     ``tau_minus_triplet``. Triplet traces are decayed before spike detection
     and incremented after the weight update, like the pair traces.
+
+    With ``dopamine_times`` given (values in ``[0, duration)``, snapped to the
+    nearest ``dt`` step), pair/triplet STDP increments accumulate in a
+    per-edge eligibility trace ``c`` (decaying with ``eligibility_tau``)
+    instead of directly changing weights. A global dopamine concentration
+    ``n`` jumps by ``dopamine_amount`` at each release and decays with
+    ``dopamine_tau``. Over each step interval ``dt``, conductances integrate
+    ``dw/dt = c * (n - dopamine_baseline)`` analytically using the start-of-
+    interval ``c`` and ``n`` (after events at that step), then ``c`` and ``n``
+    decay; conductances are clipped to ``[w_min, w_max]`` (microsiemens).
     """
     triplet = _validate_triplet_params(
         a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
+    )
+    reward = _validate_reward_params(
+        dopamine_times,
+        dopamine_amount,
+        dopamine_baseline,
+        dopamine_tau,
+        eligibility_tau,
+        duration,
+        dt,
     )
     is_sparse = sparse.issparse(weights)
     if is_sparse:
@@ -286,6 +310,29 @@ def _simulate_conductance_stdp_dynamics(
         pre_trace_slow = np.zeros(n_exc, dtype=float)
         post_trace_slow = np.zeros(n_total, dtype=float)
 
+    if reward is not None:
+        (
+            release_counts,
+            reward_amount,
+            reward_baseline,
+            reward_tau,
+            eligibility_tau_value,
+        ) = reward
+        decay_eligibility = np.exp(-dt / eligibility_tau_value)
+        decay_dopamine = np.exp(-dt / reward_tau)
+        tau_eff = (eligibility_tau_value * reward_tau) / (
+            eligibility_tau_value + reward_tau
+        )
+        coef_n = tau_eff * (1.0 - np.exp(-dt / tau_eff))
+        coef_b = eligibility_tau_value * (
+            1.0 - np.exp(-dt / eligibility_tau_value)
+        )
+        dopamine = 0.0
+        if is_sparse:
+            eligibility = np.zeros(e_rows.size, dtype=float)
+        else:
+            eligibility = np.zeros((n_exc, n_total), dtype=float)
+
     spike_neurons = []
     spike_times = []
     counts = np.zeros(n_total, dtype=int)
@@ -296,6 +343,9 @@ def _simulate_conductance_stdp_dynamics(
         if triplet:
             pre_trace_slow *= decay_pre_slow
             post_trace_slow *= decay_post_slow
+
+        if reward is not None and release_counts[step]:
+            dopamine += float(release_counts[step]) * reward_amount
 
         active = ref == 0
         if np.any(active):
@@ -341,12 +391,15 @@ def _simulate_conductance_stdp_dynamics(
                             * spiked[e_rows].astype(float)
                             * post_trace[e_cols]
                         )
-                    old = weights.data[e_data_pos]
-                    new = np.clip(old + (ltp - ltd), w_min, w_max)
-                    changed = new != old
-                    if np.any(changed):
-                        ever_changed |= changed
-                        weights.data[e_data_pos] = new
+                    if reward is None:
+                        old = weights.data[e_data_pos]
+                        new = np.clip(old + (ltp - ltd), w_min, w_max)
+                        changed = new != old
+                        if np.any(changed):
+                            ever_changed |= changed
+                            weights.data[e_data_pos] = new
+                    else:
+                        eligibility += ltp - ltd
             else:
                 if triplet:
                     ltp = np.outer(
@@ -365,20 +418,47 @@ def _simulate_conductance_stdp_dynamics(
                         * spiked[:n_exc, None].astype(float)
                         * post_trace[None, :]
                     )
-                old_exc = weights[:n_exc, :][exc_mask]
-                new_exc = np.clip(
-                    old_exc + (ltp[exc_mask] - ltd[exc_mask]), w_min, w_max
-                )
-                changed_exc = new_exc != old_exc
-                if np.any(changed_exc):
-                    exc_view = weights[:n_exc, :]
-                    exc_view[exc_mask] = new_exc
-                    ever_changed[exc_mask] |= changed_exc
+                delta = np.where(exc_mask, ltp - ltd, 0.0)
+                if reward is None:
+                    old_exc = weights[:n_exc, :][exc_mask]
+                    new_exc = np.clip(
+                        old_exc + delta[exc_mask], w_min, w_max
+                    )
+                    changed_exc = new_exc != old_exc
+                    if np.any(changed_exc):
+                        exc_view = weights[:n_exc, :]
+                        exc_view[exc_mask] = new_exc
+                        ever_changed[exc_mask] |= changed_exc
+                else:
+                    eligibility += delta
             pre_trace += spiked[:n_exc]
             post_trace += post_spiked
             if triplet:
                 pre_trace_slow += spiked[:n_exc]
                 post_trace_slow += post_spiked
+
+        if reward is not None:
+            factor = dopamine * coef_n - reward_baseline * coef_b
+            if factor != 0.0:
+                if is_sparse:
+                    if e_rows.size:
+                        old = weights.data[e_data_pos]
+                        new = np.clip(old + eligibility * factor, w_min, w_max)
+                        changed = new != old
+                        if np.any(changed):
+                            ever_changed |= changed
+                            weights.data[e_data_pos] = new
+                else:
+                    updated = weights[:n_exc, :] + eligibility * factor
+                    clipped = np.where(
+                        exc_mask, np.clip(updated, w_min, w_max), 0.0
+                    )
+                    changed = exc_mask & (clipped != weights[:n_exc, :])
+                    if np.any(changed):
+                        ever_changed |= changed
+                        weights[:n_exc, :] = clipped
+            eligibility *= decay_eligibility
+            dopamine *= decay_dopamine
 
         if homeo_steps is not None and (step + 1) % homeo_steps == 0:
             scaled = homeostatic_synaptic_scaling(
@@ -926,6 +1006,11 @@ def simulate_lif_network_conductance_stdp_sparse(
     a3_minus: float | None = None,
     tau_plus_triplet: float = 101.0,
     tau_minus_triplet: float = 110.0,
+    dopamine_times=None,
+    dopamine_amount: float = 0.01,
+    dopamine_baseline: float = 0.0,
+    dopamine_tau: float = 200.0,
+    eligibility_tau: float = 1000.0,
 ):
     """Sparse CSR conductance-based LIF network with online pair/triplet STDP.
 
@@ -942,6 +1027,16 @@ def simulate_lif_network_conductance_stdp_sparse(
     (microsiemens) are given, slow pre/post traces (``tau_plus_triplet`` /
     ``tau_minus_triplet``) add the triplet terms on top of the pair rule.
     Defaults leave the pair-only behaviour unchanged.
+
+    Optional dopamine-modulated (three-factor) STDP: with
+    ``dopamine_times`` (ms, in ``[0, duration)``), pair/triplet STDP
+    increments accumulate in a per-edge eligibility trace decaying with
+    ``eligibility_tau`` (ms) instead of directly changing conductances;
+    a global dopamine trace decaying with ``dopamine_tau`` (ms) jumps by
+    ``dopamine_amount`` at each release. Conductances integrate
+    ``dw/dt = c * (n - dopamine_baseline)`` analytically each step and
+    are clipped to ``[w_min, w_max]`` (microsiemens).
+    ``dopamine_times=None`` leaves the direct STDP behaviour unchanged.
     """
     _validate_conductance_params(
         n_exc,
@@ -961,6 +1056,15 @@ def simulate_lif_network_conductance_stdp_sparse(
     _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max)
     _validate_triplet_params(
         a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
+    )
+    _validate_reward_params(
+        dopamine_times,
+        dopamine_amount,
+        dopamine_baseline,
+        dopamine_tau,
+        eligibility_tau,
+        duration,
+        dt,
     )
 
     weights = _sample_network_weights(
@@ -1001,6 +1105,11 @@ def simulate_lif_network_conductance_stdp_sparse(
         a3_minus=a3_minus,
         tau_plus_triplet=tau_plus_triplet,
         tau_minus_triplet=tau_minus_triplet,
+        dopamine_times=dopamine_times,
+        dopamine_amount=dopamine_amount,
+        dopamine_baseline=dopamine_baseline,
+        dopamine_tau=dopamine_tau,
+        eligibility_tau=eligibility_tau,
     )
 
 
@@ -1172,6 +1281,11 @@ def simulate_lif_network_conductance_stdp(
     a3_minus: float | None = None,
     tau_plus_triplet: float = 101.0,
     tau_minus_triplet: float = 110.0,
+    dopamine_times=None,
+    dopamine_amount: float = 0.01,
+    dopamine_baseline: float = 0.0,
+    dopamine_tau: float = 200.0,
+    eligibility_tau: float = 1000.0,
 ):
     """Conductance-based LIF network with online pair/triplet STDP.
 
@@ -1192,6 +1306,16 @@ def simulate_lif_network_conductance_stdp(
     (microsiemens) are given, slow pre/post traces (``tau_plus_triplet`` /
     ``tau_minus_triplet``) add the triplet terms on top of the pair rule.
     Defaults leave the pair-only behaviour unchanged.
+
+    Optional dopamine-modulated (three-factor) STDP: with
+    ``dopamine_times`` (ms, in ``[0, duration)``), pair/triplet STDP
+    increments accumulate in a per-edge eligibility trace decaying with
+    ``eligibility_tau`` (ms) instead of directly changing conductances;
+    a global dopamine trace decaying with ``dopamine_tau`` (ms) jumps by
+    ``dopamine_amount`` at each release. Conductances integrate
+    ``dw/dt = c * (n - dopamine_baseline)`` analytically each step and
+    are clipped to ``[w_min, w_max]`` (microsiemens).
+    ``dopamine_times=None`` leaves the direct STDP behaviour unchanged.
     """
     _validate_conductance_params(
         n_exc,
@@ -1211,6 +1335,15 @@ def simulate_lif_network_conductance_stdp(
     _validate_stdp_params(a_plus, a_minus, tau_plus, tau_minus, w_min, w_max)
     _validate_triplet_params(
         a3_plus, a3_minus, tau_plus_triplet, tau_minus_triplet
+    )
+    _validate_reward_params(
+        dopamine_times,
+        dopamine_amount,
+        dopamine_baseline,
+        dopamine_tau,
+        eligibility_tau,
+        duration,
+        dt,
     )
 
     weights = _sample_network_weights(
@@ -1251,4 +1384,9 @@ def simulate_lif_network_conductance_stdp(
         a3_minus=a3_minus,
         tau_plus_triplet=tau_plus_triplet,
         tau_minus_triplet=tau_minus_triplet,
+        dopamine_times=dopamine_times,
+        dopamine_amount=dopamine_amount,
+        dopamine_baseline=dopamine_baseline,
+        dopamine_tau=dopamine_tau,
+        eligibility_tau=eligibility_tau,
     )
