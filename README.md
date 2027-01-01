@@ -57,7 +57,7 @@ spiking-lab/
 ├─ LICENSE
 ├─ README.md
 ├─ pyproject.toml
-├─ verify.ps1                 # 一键校验：pytest
+├─ verify.ps1                 # 一键校验：pytest（自动探测可用的 python / py -3 / python3）
 ├─ src/spiking_lab/           # 包源码（models / stdp / tasks / network / analysis）
 ├─ tests/                     # pytest 测试（52 个，含 7 个可选 Brian2 跨校验 + 9 个 notebook 执行）
 ├─ benchmarks/                # f-I 曲线 + STDP / SNN 玩具任务
@@ -70,6 +70,8 @@ spiking-lab/
 ```powershell
 # 建议在项目目录内，用 Python 3.10+（依赖：numpy、scipy、pytest）
 powershell -NoProfile -ExecutionPolicy Bypass -File projects\spiking-lab\verify.ps1
+# verify.ps1 依次探测 python → py -3 → python3，选第一个能 import numpy 与 pytest 的解释器；
+# 也可显式指定：powershell -NoProfile -ExecutionPolicy Bypass -File projects\spiking-lab\verify.ps1 -Python "C:\Path\python.exe"
 ```
 
 ## 安装与发布（v0.1.0 本地产物）

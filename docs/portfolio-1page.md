@@ -11,7 +11,7 @@
 | 项 | 结果 |
 |---|---|
 | 测试 | `python -m pytest tests -q` → 52 passed（9 个 notebook 代码单元执行、解析 f-I、HH dt 收敛、7 路 Brian2 交叉验证，含 80E+20I 网络与网络统计指标） |
-| 一键验收 | `verify.ps1` → `SPIKING_LAB_VERIFY: PASS` |
+| 一键验收 | `verify.ps1` → `SPIKING_LAB_VERIFY: PASS`（自动探测可用 Python，本机 2027-01-01 实跑 52 passed in 7.57s；`-Python` 可显式指定） |
 | LIF | 200 ms，I=1.5 nA，20–180 ms → 5 spikes；vs Brian2 Δv 1.35e-13 mV，7/7 匹配 |
 | Izhikevich | 400 ms，I=10，20–180 ms → 9 spikes；vs Brian2 Δv 4.92e-12、Δu 1.07e-14，10/10 匹配 |
 | AdEx | 500 ms，I=700 pA → 5 spikes；vs Brian2 Δv 2.77e-10、Δw 1.02e-12，5/5 匹配 |

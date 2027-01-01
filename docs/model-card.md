@@ -10,6 +10,7 @@
 
 ## 2. 可复现性与验证
 - 固定随机种子；notebook 代码单元格由 pytest 执行（9 个 notebook）；测试 52 passed（2027-01-01 更新）。
+- 一键验收 `verify.ps1`：依次探测能 `import numpy, pytest` 的解释器（`python` → `py -3` → `python3`，可用 `-Python <exe>` 显式指定）；2027-01-01 在 Windows PowerShell 5.1 实跑：`52 passed in 7.57s` → `SPIKING_LAB_VERIFY: PASS`（本机 `python` 缺依赖时自动回退 `py -3`）。
 - 与 Brian2 2.11.0 交叉验证：
   - LIF 轨迹 max |Δv| = 1.35e-13 mV，脉冲数一致（7/7）；
   - Izhikevich max |Δv| = 4.92e-12 mV、max |Δu| = 1.07e-14，脉冲数一致（10/10）；
