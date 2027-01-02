@@ -81,6 +81,19 @@ error is ``delta = G - Q(s, a)``, ``Q(s, a)`` is updated by
 increments. ``n_step = 1`` reproduces ``sarsa_rpe`` exactly; ``gamma = 0``
 ignores all bootstrapping and action values regardless of ``n_step``.
 
+``watkins_q_lambda_rpe`` adds action-value eligibility traces to the off-policy
+Q-learning critic (Sutton & Barto 2018, Section 7.6, eq. 7.11-7.14):
+each event computes the Q-learning error
+``delta = reward + gamma * max_a' Q(s', a') - Q(s, a)`` (``Q(terminal) = 0``),
+increases the accumulating trace at the visited state-action pair, updates the
+whole action-value table by ``learning_rate * delta * E`` and then keeps the
+traces only if the behaviour policy's next action is greedy in the next state
+(``E <- gamma * lamda * E``); otherwise (or after a terminal next state) all
+traces are reset to zero. ``delta`` feeds the same step-level dopamine
+increments as the other critics. ``lamda = 0`` reduces to one-step Q-learning
+and ``gamma = 0`` ignores the traces completely.
+
+
 References
 ----------
 Rescorla RA, Wagner AR (1972). A theory of Pavlovian conditioning: variations
@@ -1925,6 +1938,243 @@ def n_step_sarsa_rpe(
         "dt": float(dt),
         "n_step": n_step,
         "gamma": float(gamma),
+        "learning_rate": float(learning_rate),
+        "q_initial": q_initial_out,
+    }
+
+
+def watkins_q_lambda_rpe(
+    event_times,
+    states,
+    actions,
+    rewards,
+    next_states,
+    next_actions,
+    n_states,
+    n_actions,
+    duration,
+    dt,
+    *,
+    lamda=0.9,
+    gamma=0.9,
+    learning_rate=0.1,
+    q_initial=0.0,
+):
+    """Tabular Watkins's Q(lambda) with step-level dopamine deltas.
+
+    Implements Watkins's Q(lambda) of Sutton & Barto (2018, Section 7.6,
+    eq. 7.11-7.14): the off-policy Q-learning action-value critic of
+    :func:`q_learning_rpe` extended with accumulating state-action
+    eligibility traces ``E[s, a]``. Events are processed in the given list
+    order. For an event at state ``s`` with action ``a``, reward ``r`` and
+    next state ``s'`` (``None`` = terminal):
+
+    * ``delta = r + gamma * max_a' Q(s', a') - Q(s, a)`` with
+      ``Q(terminal, .) = 0`` and the values taken before this event's update;
+    * the accumulating trace of the visited pair is incremented:
+      ``E(s, a) += 1``;
+    * every entry is updated by ``Q += learning_rate * delta * E``;
+    * if ``s'`` is terminal, or the behaviour policy's next action
+      ``next_actions[i]`` is not greedy in ``s'`` with respect to the
+      updated Q table, all traces are reset to zero (the off-policy cutoff);
+      otherwise every trace is scaled by ``gamma * lamda``;
+    * ``delta`` is added to the dopamine increment of the nearest simulation
+      step (the same step-level path as :func:`q_learning_rpe`).
+
+    ``lamda = 0`` reproduces :func:`q_learning_rpe`; ``gamma = 0`` ignores
+    traces and bootstrapping entirely. ``next_actions[i]`` is an integer in
+    ``[0, n_actions)`` when ``next_states[i]`` is not ``None`` and ``None``
+    when ``next_states[i]`` is ``None``.
+
+    Parameters
+    ----------
+    event_times, states, actions, rewards, next_states, n_states, n_actions, duration, dt
+        Same as :func:`q_learning_rpe`.
+    next_actions : sequence of int or None
+        Action taken in the next event for each event; an integer in
+        ``[0, n_actions)`` when ``next_states[i]`` is not ``None``, and
+        ``None`` when ``next_states[i]`` is ``None``.
+    lamda : float, default 0.9
+        Trace-decay parameter, finite and in ``[0, 1]``.
+    gamma : float, default 0.9
+        Discount factor, finite and in ``[0, 1]``.
+    learning_rate : float, default 0.1
+        Q-learning rate, finite and in ``[0, 1]``.
+    q_initial : float, sequence of float, or 2-D array-like, default 0.0
+        Same as :func:`q_learning_rpe`.
+
+    Returns
+    -------
+    dict
+        The keys of :func:`sarsa_rpe` (``event_times``, ``event_steps``,
+        ``states``, ``actions``, ``next_states``, ``next_actions``,
+        ``rewards``, ``deltas``, ``td_targets``, ``q_values_before``,
+        ``q_values_after``, ``q_table``, ``dopamine_deltas``, ``n_states``,
+        ``n_actions``, ``duration``, ``dt``, ``gamma``, ``learning_rate``,
+        ``q_initial``) plus ``lamda`` and ``eligibility_table`` (the final
+        ``n_states x n_actions`` traces).
+    """
+    if (
+        isinstance(lamda, (bool, np.bool_))
+        or not isinstance(lamda, (int, float, np.integer, np.floating))
+        or not np.isfinite(float(lamda))
+        or float(lamda) < 0.0
+        or float(lamda) > 1.0
+    ):
+        raise ValueError("lamda must be finite and lie in [0, 1]")
+    lamda = float(lamda)
+    if isinstance(n_actions, (bool, np.bool_)) or not isinstance(
+        n_actions, (int, np.integer)
+    ):
+        raise ValueError("n_actions must be an integer >= 1")
+    if int(n_actions) < 1:
+        raise ValueError("n_actions must be an integer >= 1")
+    n_actions = int(n_actions)
+    if (
+        isinstance(learning_rate, (bool, np.bool_))
+        or not isinstance(learning_rate, (int, float, np.integer, np.floating))
+        or not np.isfinite(float(learning_rate))
+        or float(learning_rate) < 0.0
+        or float(learning_rate) > 1.0
+    ):
+        raise ValueError("learning_rate must be finite and lie in [0, 1]")
+    if (
+        isinstance(gamma, (bool, np.bool_))
+        or not isinstance(gamma, (int, float, np.integer, np.floating))
+        or not np.isfinite(float(gamma))
+        or float(gamma) < 0.0
+        or float(gamma) > 1.0
+    ):
+        raise ValueError("gamma must be finite and lie in [0, 1]")
+    (
+        n_states,
+        _values,
+        _value_initial_out,
+        times,
+        steps,
+        n_steps,
+        reward_values,
+        parsed_states,
+        parsed_next,
+    ) = _prepare_td_inputs(
+        event_times,
+        states,
+        rewards,
+        next_states,
+        n_states,
+        duration,
+        dt,
+        gamma,
+        learning_rate,
+        0.0,
+    )
+
+    q_values, q_initial_out = _parse_q_initial_array(
+        q_initial, n_states, n_actions
+    )
+    n_events = times.size
+    parsed_actions = _parse_policy_action_sequence(
+        actions, n_events, n_actions, "actions"
+    )
+
+    try:
+        next_action_list = list(next_actions)
+    except TypeError as exc:
+        raise ValueError(
+            "next_actions must be a sequence of integers or None"
+        ) from exc
+    if len(next_action_list) != n_events:
+        raise ValueError(
+            "next_actions must have the same length as event_times"
+        )
+    parsed_next_actions = []
+    for index, raw in enumerate(next_action_list):
+        if parsed_next[index] is None:
+            if raw is not None:
+                raise ValueError(
+                    f"next_actions[{index}] must be None when "
+                    f"next_states[{index}] is None"
+                )
+            parsed_next_actions.append(None)
+            continue
+        if raw is None:
+            raise ValueError(
+                f"next_actions[{index}] must be an integer in "
+                f"[0, {n_actions}) for a non-terminal next state"
+            )
+        if isinstance(raw, (bool, np.bool_)):
+            raise ValueError(
+                f"next_actions[{index}] must be an integer in [0, {n_actions})"
+            )
+        try:
+            a_idx = int(raw)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"next_actions[{index}] must be an integer in [0, {n_actions})"
+            ) from exc
+        if a_idx != raw or a_idx < 0 or a_idx >= n_actions:
+            raise ValueError(
+                f"next_actions[{index}] must be an integer in [0, {n_actions})"
+            )
+        parsed_next_actions.append(a_idx)
+
+    traces = np.zeros((n_states, n_actions), dtype=float)
+    decay = float(gamma) * lamda
+    deltas = np.zeros(n_events, dtype=float)
+    td_targets = np.zeros(n_events, dtype=float)
+    q_before = np.zeros(n_events, dtype=float)
+    q_after = np.zeros(n_events, dtype=float)
+    dopamine_deltas = np.zeros(n_steps, dtype=float)
+    for index in range(n_events):
+        s = parsed_states[index]
+        a = parsed_actions[index]
+        q_before[index] = q_values[s, a]
+        next_state = parsed_next[index]
+        target = float(reward_values[index])
+        if next_state is not None:
+            target += float(gamma) * float(np.max(q_values[next_state]))
+        td_targets[index] = target
+        delta = target - float(q_values[s, a])
+        deltas[index] = delta
+        traces[s, a] += 1.0
+        q_values = q_values + float(learning_rate) * delta * traces
+        q_after[index] = q_values[s, a]
+        dopamine_deltas[steps[index]] += delta
+        if next_state is None:
+            traces[:] = 0.0
+        else:
+            next_action = parsed_next_actions[index]
+            greedy = float(q_values[next_state, next_action]) >= float(
+                np.max(q_values[next_state])
+            ) - 1e-12
+            if greedy:
+                traces *= decay
+            else:
+                traces[:] = 0.0
+
+    q_table = [[float(v) for v in row] for row in q_values]
+    eligibility_table = [[float(v) for v in row] for row in traces]
+    return {
+        "event_times": [float(t) for t in times],
+        "event_steps": [int(s) for s in steps],
+        "states": parsed_states,
+        "actions": parsed_actions,
+        "next_states": list(parsed_next),
+        "next_actions": parsed_next_actions,
+        "rewards": [float(r) for r in reward_values],
+        "deltas": [float(d) for d in deltas],
+        "td_targets": [float(t) for t in td_targets],
+        "q_values_before": [float(v) for v in q_before],
+        "q_values_after": [float(v) for v in q_after],
+        "q_table": q_table,
+        "eligibility_table": eligibility_table,
+        "dopamine_deltas": dopamine_deltas,
+        "n_states": n_states,
+        "n_actions": n_actions,
+        "duration": float(duration),
+        "dt": float(dt),
+        "gamma": float(gamma),
+        "lamda": lamda,
         "learning_rate": float(learning_rate),
         "q_initial": q_initial_out,
     }
