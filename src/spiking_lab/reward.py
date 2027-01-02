@@ -27,6 +27,13 @@ carries a state (and an optional next state), the critic predicts
 ``delta = reward + gamma * V(s_next) - V(s)`` (with ``V(terminal) = 0``)
 drives the same step-level dopamine increments.
 
+``td_lambda_rpe`` adds accumulating state eligibility traces to the tabular
+critic: at every event the trace is decayed by ``gamma * lamda`` and
+incremented at the current state, the TD error is computed exactly as in
+``td0_rpe``, and the value table is updated by ``value_lr * delta * e``.
+``lamda = 0`` reproduces ``td0_rpe``; ``lamda = 1`` keeps traces undecayed and
+is the Monte-Carlo-like end of the spectrum.
+
 References
 ----------
 Rescorla RA, Wagner AR (1972). A theory of Pavlovian conditioning: variations
@@ -159,7 +166,7 @@ def rescorla_wagner_rpe(
     }
 
 
-def td0_rpe(
+def _prepare_td_inputs(
     event_times,
     states,
     rewards,
@@ -167,66 +174,11 @@ def td0_rpe(
     n_states,
     duration,
     dt,
-    *,
-    gamma=0.9,
-    value_lr=0.1,
-    value_initial=0.0,
+    gamma,
+    value_lr,
+    value_initial,
 ):
-    """Tabular one-step temporal-difference (TD(0)) reward prediction error.
-
-    Parameters
-    ----------
-    event_times : sequence of float
-        Event times in ms, each in ``[0, duration)``. Events are processed in
-        the given list order (no sorting); each event's error is accumulated
-        into the nearest simulation step.
-    states : sequence of int
-        State index ``s`` of each event, an integer in ``[0, n_states)``.
-    rewards : sequence of float
-        Reward at each event, finite and the same length as ``event_times``.
-    next_states : sequence of int or None
-        State index ``s'`` reached after each event, in ``[0, n_states)``; a
-        ``None`` entry marks a terminal transition, so ``V(s') = 0`` and the
-        bootstrap term vanishes for that event.
-    n_states : int
-        Number of states in the tabular value function (>= 1).
-    duration : float
-        Simulation duration in ms (finite, positive).
-    dt : float
-        Simulation time step in ms (finite, positive); ``n_steps =
-        round(duration / dt)`` with the same nearest-step rounding as
-        ``dopamine_times``.
-    gamma : float, default 0.9
-        Discount factor, finite and in ``[0, 1]``.
-    value_lr : float, default 0.1
-        Value learning rate, finite and in ``[0, 1]``.
-    value_initial : float or sequence of float, default 0.0
-        Initial value of every state before any event. Either one finite
-        scalar applied to all states, or a finite one-dimensional sequence of
-        length ``n_states`` giving each state's initial value (useful to
-        continue learning from a previously returned ``value_table``).
-
-    Returns
-    -------
-    dict
-        ``event_times``, ``event_steps``, ``states``, ``next_states``,
-        ``rewards``, ``deltas``, ``td_targets``, ``values_before``,
-        ``values_after`` (per event, in the given order), ``value_table``
-        (final tabular values, length ``n_states``), ``dopamine_deltas``
-        (float array of length ``round(duration / dt)`` of signed per-step
-        dopamine increments), ``n_states``, ``duration``, ``dt``, ``gamma``,
-        ``value_lr`` and ``value_initial``.
-
-    Notes
-    -----
-    The TD(0) update follows Sutton & Barto (2018), Section 6.1:
-    ``delta = r + gamma * V(s_next) - V(s)`` and
-    ``V(s) <- V(s) + value_lr * delta``. With ``gamma = 0`` and a terminal
-    next state every event, the rule reduces to the Rescorla-Wagner critic of
-    :func:`rescorla_wagner_rpe` (one value shared by all events), which makes
-    it a direct drop-in for the ``dopamine_deltas`` input of the network STDP
-    simulators.
-    """
+    """Validate and normalise the shared inputs of the tabular TD critics."""
     for name, value in (("duration", duration), ("dt", dt)):
         if not np.isfinite(value) or value <= 0.0:
             raise ValueError(f"{name} must be finite and positive")
@@ -351,7 +303,110 @@ def td0_rpe(
                 f"[0, {n_states})"
             )
         parsed_next.append(idx)
+    steps = np.clip(np.rint(times / dt).astype(int), 0, n_steps - 1)
+    return (
+        n_states,
+        values,
+        value_initial_out,
+        times,
+        steps,
+        n_steps,
+        reward_values,
+        parsed_states,
+        parsed_next,
+    )
 
+
+def td0_rpe(
+    event_times,
+    states,
+    rewards,
+    next_states,
+    n_states,
+    duration,
+    dt,
+    *,
+    gamma=0.9,
+    value_lr=0.1,
+    value_initial=0.0,
+):
+    """Tabular one-step temporal-difference (TD(0)) reward prediction error.
+
+    Parameters
+    ----------
+    event_times : sequence of float
+        Event times in ms, each in ``[0, duration)``. Events are processed in
+        the given list order (no sorting); each event's error is accumulated
+        into the nearest simulation step.
+    states : sequence of int
+        State index ``s`` of each event, an integer in ``[0, n_states)``.
+    rewards : sequence of float
+        Reward at each event, finite and the same length as ``event_times``.
+    next_states : sequence of int or None
+        State index ``s'`` reached after each event, in ``[0, n_states)``; a
+        ``None`` entry marks a terminal transition, so ``V(s') = 0`` and the
+        bootstrap term vanishes for that event.
+    n_states : int
+        Number of states in the tabular value function (>= 1).
+    duration : float
+        Simulation duration in ms (finite, positive).
+    dt : float
+        Simulation time step in ms (finite, positive); ``n_steps =
+        round(duration / dt)`` with the same nearest-step rounding as
+        ``dopamine_times``.
+    gamma : float, default 0.9
+        Discount factor, finite and in ``[0, 1]``.
+    value_lr : float, default 0.1
+        Value learning rate, finite and in ``[0, 1]``.
+    value_initial : float or sequence of float, default 0.0
+        Initial value of every state before any event. Either one finite
+        scalar applied to all states, or a finite one-dimensional sequence of
+        length ``n_states`` giving each state's initial value (useful to
+        continue learning from a previously returned ``value_table``).
+
+    Returns
+    -------
+    dict
+        ``event_times``, ``event_steps``, ``states``, ``next_states``,
+        ``rewards``, ``deltas``, ``td_targets``, ``values_before``,
+        ``values_after`` (per event, in the given order), ``value_table``
+        (final tabular values, length ``n_states``), ``dopamine_deltas``
+        (float array of length ``round(duration / dt)`` of signed per-step
+        dopamine increments), ``n_states``, ``duration``, ``dt``, ``gamma``,
+        ``value_lr`` and ``value_initial``.
+
+    Notes
+    -----
+    The TD(0) update follows Sutton & Barto (2018), Section 6.1:
+    ``delta = r + gamma * V(s_next) - V(s)`` and
+    ``V(s) <- V(s) + value_lr * delta``. With ``gamma = 0`` and a terminal
+    next state every event, the rule reduces to the Rescorla-Wagner critic of
+    :func:`rescorla_wagner_rpe` (one value shared by all events), which makes
+    it a direct drop-in for the ``dopamine_deltas`` input of the network STDP
+    simulators.
+    """
+    (
+        n_states,
+        values,
+        value_initial_out,
+        times,
+        steps,
+        n_steps,
+        reward_values,
+        parsed_states,
+        parsed_next,
+    ) = _prepare_td_inputs(
+        event_times,
+        states,
+        rewards,
+        next_states,
+        n_states,
+        duration,
+        dt,
+        gamma,
+        value_lr,
+        value_initial,
+    )
     steps = np.clip(np.rint(times / dt).astype(int), 0, n_steps - 1)
     n_events = times.size
     deltas = np.zeros(n_events, dtype=float)
@@ -388,6 +443,131 @@ def td0_rpe(
         "duration": float(duration),
         "dt": float(dt),
         "gamma": float(gamma),
+        "value_lr": float(value_lr),
+        "value_initial": value_initial_out,
+    }
+
+
+def td_lambda_rpe(
+    event_times,
+    states,
+    rewards,
+    next_states,
+    n_states,
+    duration,
+    dt,
+    *,
+    gamma=0.9,
+    lamda=0.9,
+    value_lr=0.1,
+    value_initial=0.0,
+):
+    """Tabular TD(lambda) reward prediction error with state eligibility traces.
+
+    The critic is the one-step TD critic of :func:`td0_rpe` extended with
+    accumulating state eligibility traces (Sutton & Barto, 2018, Section 12.7,
+    eq. 12.5). Events are processed in the given list order, exactly like
+    ``td0_rpe``. At event ``t`` with state ``s``:
+
+    * every trace is decayed by ``gamma * lamda`` and ``e[s] += 1``;
+    * ``delta = reward + gamma * V(s_next) - V(s)`` (``V(terminal) = 0``);
+    * every state is updated by ``V += value_lr * delta * e``;
+    * ``delta`` is added to the dopamine increment of the nearest simulation
+      step, exactly as in ``td0_rpe`` (events sharing a step are summed).
+
+    Parameters
+    ----------
+    event_times, states, rewards, next_states, n_states, duration, dt
+        Same as :func:`td0_rpe`.
+    gamma : float, default 0.9
+        Discount factor, finite and in ``[0, 1]``.
+    lamda : float, default 0.9
+        Trace-decay parameter, finite and in ``[0, 1]``. With ``lamda = 0``
+        the traces collapse to ``e[s] = 1`` at the current state only and the
+        rule reduces exactly to :func:`td0_rpe`. With ``gamma = 0`` the trace
+        decay ``gamma * lamda`` is zero, so every ``lamda`` reproduces
+        ``td0_rpe``.
+    value_lr : float, default 0.1
+        Value learning rate, finite and in ``[0, 1]``.
+    value_initial : float or sequence of float, default 0.0
+        Same as :func:`td0_rpe`.
+
+    Returns
+    -------
+    dict
+        The keys of :func:`td0_rpe` (``event_times``, ``event_steps``,
+        ``states``, ``next_states``, ``rewards``, ``deltas``, ``td_targets``,
+        ``values_before``, ``values_after``, ``value_table``,
+        ``dopamine_deltas``, ``n_states``, ``duration``, ``dt``, ``gamma``,
+        ``value_lr``, ``value_initial``) plus ``lamda``. ``values_after``
+        reports ``V(s)`` of the event's own state after the full trace update.
+    """
+    if not np.isfinite(lamda) or lamda < 0.0 or lamda > 1.0:
+        raise ValueError("lamda must be finite and lie in [0, 1]")
+    lamda = float(lamda)
+    (
+        n_states,
+        values,
+        value_initial_out,
+        times,
+        steps,
+        n_steps,
+        reward_values,
+        parsed_states,
+        parsed_next,
+    ) = _prepare_td_inputs(
+        event_times,
+        states,
+        rewards,
+        next_states,
+        n_states,
+        duration,
+        dt,
+        gamma,
+        value_lr,
+        value_initial,
+    )
+
+    decay = float(gamma) * lamda
+    traces = np.zeros(n_states, dtype=float)
+    n_events = times.size
+    deltas = np.zeros(n_events, dtype=float)
+    td_targets = np.zeros(n_events, dtype=float)
+    values_before = np.zeros(n_events, dtype=float)
+    values_after = np.zeros(n_events, dtype=float)
+    dopamine_deltas = np.zeros(n_steps, dtype=float)
+    for index in range(n_events):
+        s = parsed_states[index]
+        s_next = parsed_next[index]
+        traces *= decay
+        traces[s] += 1.0
+        values_before[index] = values[s]
+        bootstrap = 0.0 if s_next is None else float(gamma) * values[s_next]
+        target = float(reward_values[index]) + bootstrap
+        td_targets[index] = target
+        delta = target - values[s]
+        deltas[index] = delta
+        values += float(value_lr) * delta * traces
+        values_after[index] = values[s]
+        dopamine_deltas[steps[index]] += delta
+
+    return {
+        "event_times": [float(t) for t in times],
+        "event_steps": [int(s) for s in steps],
+        "states": parsed_states,
+        "next_states": list(parsed_next),
+        "rewards": [float(r) for r in reward_values],
+        "deltas": [float(d) for d in deltas],
+        "td_targets": [float(t) for t in td_targets],
+        "values_before": [float(v) for v in values_before],
+        "values_after": [float(v) for v in values_after],
+        "value_table": [float(v) for v in values],
+        "dopamine_deltas": dopamine_deltas,
+        "n_states": n_states,
+        "duration": float(duration),
+        "dt": float(dt),
+        "gamma": float(gamma),
+        "lamda": lamda,
         "value_lr": float(value_lr),
         "value_initial": value_initial_out,
     }

@@ -1,0 +1,1127 @@
+{
+  "description": "Reward-modulated (three-factor) STDP driven by a tabular TD(lambda) critic with accumulating state eligibility traces (Round 29). At each event the trace is decayed by gamma*lamda and incremented at the current state, delta = reward + gamma*V(s_next) - V(s) updates the value table by value_lr*delta*e, and delta gates the eligibility trace through the standard dopamine kernel (default baseline 0). lamda=0 is exactly td0_rpe; gamma=0 makes lamda irrelevant.",
+  "reference": "Sutton & Barto (2018) Reinforcement Learning: An Introduction, 2nd ed., MIT Press, Section 12.7 (eligibility traces, eq. 12.5) and Section 6.1 (TD(0)); Rescorla & Wagner (1972); Schultz, Dayan & Montague (1997); Fremaux & Gerstner (2016) three-factor reward-modulated STDP.",
+  "rule": "e <- gamma*lamda*e + 1{s_k}; target_k = reward_k + gamma*V(s_next_k) (V(terminal)=0); delta_k = target_k - V(s_k); V <- V + value_lr*delta_k*e; dopamine_deltas[step_k] += delta_k.",
+  "config": {
+    "n_exc": 80,
+    "n_inh": 20,
+    "p_connect": 0.1,
+    "i_bg": 1.2,
+    "duration": 300.0,
+    "dt": 0.1,
+    "seed": 0,
+    "a_plus": 0.01,
+    "a_minus": 0.0105,
+    "tau_plus": 20.0,
+    "tau_minus": 20.0,
+    "w_min": 0.0,
+    "w_max": 1.0
+  },
+  "reward_defaults": {
+    "dopamine_baseline": 0.0,
+    "dopamine_tau": 200.0,
+    "eligibility_tau": 1000.0
+  },
+  "triplet": {
+    "a3_plus": 0.0062,
+    "a3_minus": 0.00023
+  },
+  "lamda_sweep": [
+    0.0,
+    0.5,
+    0.9,
+    1.0
+  ],
+  "hand_derivations": {
+    "same_state": {
+      "event_times": [
+        10.0,
+        20.0
+      ],
+      "event_steps": [
+        100,
+        200
+      ],
+      "states": [
+        0,
+        0
+      ],
+      "next_states": [
+        null,
+        null
+      ],
+      "rewards": [
+        1.0,
+        0.0
+      ],
+      "deltas": [
+        1.0,
+        -0.5
+      ],
+      "td_targets": [
+        1.0,
+        0.0
+      ],
+      "values_before": [
+        0.0,
+        0.5
+      ],
+      "values_after": [
+        0.5,
+        0.1375
+      ],
+      "value_table": [
+        0.1375,
+        0.0
+      ],
+      "gamma": 0.9,
+      "lamda": 0.5,
+      "value_lr": 0.5,
+      "value_initial": 0.0
+    },
+    "propagated": {
+      "event_times": [
+        10.0,
+        20.0
+      ],
+      "event_steps": [
+        100,
+        200
+      ],
+      "states": [
+        0,
+        1
+      ],
+      "next_states": [
+        null,
+        null
+      ],
+      "rewards": [
+        1.0,
+        1.0
+      ],
+      "deltas": [
+        1.0,
+        1.0
+      ],
+      "td_targets": [
+        1.0,
+        1.0
+      ],
+      "values_before": [
+        0.0,
+        0.0
+      ],
+      "values_after": [
+        0.5,
+        0.5
+      ],
+      "value_table": [
+        0.725,
+        0.5
+      ],
+      "gamma": 0.9,
+      "lamda": 0.5,
+      "value_lr": 0.5,
+      "value_initial": 0.0
+    },
+    "three_events_lamda_one": {
+      "event_times": [
+        10.0,
+        20.0,
+        30.0
+      ],
+      "event_steps": [
+        100,
+        200,
+        300
+      ],
+      "states": [
+        0,
+        0,
+        0
+      ],
+      "next_states": [
+        null,
+        null,
+        null
+      ],
+      "rewards": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "deltas": [
+        1.0,
+        -0.5,
+        -0.025000000000000022
+      ],
+      "td_targets": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "values_before": [
+        0.0,
+        0.5,
+        0.025000000000000022
+      ],
+      "values_after": [
+        0.5,
+        0.025000000000000022,
+        -0.008875000000000008
+      ],
+      "value_table": [
+        -0.008875000000000008,
+        0.0
+      ],
+      "gamma": 0.9,
+      "lamda": 1.0,
+      "value_lr": 0.5,
+      "value_initial": 0.0
+    }
+  },
+  "lamda_zero_vs_td0": {
+    "lamda_zero": {
+      "event_times": [
+        30.0,
+        50.0,
+        70.0,
+        90.0
+      ],
+      "event_steps": [
+        300,
+        500,
+        700,
+        900
+      ],
+      "states": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "next_states": [
+        1,
+        2,
+        3,
+        null
+      ],
+      "rewards": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "deltas": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "td_targets": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "values_before": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "values_after": [
+        0.0,
+        0.0,
+        0.0,
+        0.5
+      ],
+      "value_table": [
+        0.0,
+        0.0,
+        0.0,
+        0.5
+      ],
+      "gamma": 0.9,
+      "lamda": 0.0,
+      "value_lr": 0.5,
+      "value_initial": 0.0
+    },
+    "td0": {
+      "deltas": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "value_table": [
+        0.0,
+        0.0,
+        0.0,
+        0.5
+      ]
+    }
+  },
+  "gamma_zero": {
+    "lamda_one": {
+      "event_times": [
+        50.0,
+        120.0,
+        200.0
+      ],
+      "event_steps": [
+        500,
+        1200,
+        2000
+      ],
+      "states": [
+        0,
+        1,
+        0
+      ],
+      "next_states": [
+        null,
+        null,
+        null
+      ],
+      "rewards": [
+        0.02,
+        0.02,
+        0.0
+      ],
+      "deltas": [
+        0.02,
+        0.02,
+        -0.01
+      ],
+      "td_targets": [
+        0.02,
+        0.02,
+        0.0
+      ],
+      "values_before": [
+        0.0,
+        0.0,
+        0.01
+      ],
+      "values_after": [
+        0.01,
+        0.01,
+        0.005
+      ],
+      "value_table": [
+        0.005,
+        0.01
+      ],
+      "gamma": 0.0,
+      "lamda": 1.0,
+      "value_lr": 0.5,
+      "value_initial": 0.0
+    },
+    "lamda_zero": {
+      "event_times": [
+        50.0,
+        120.0,
+        200.0
+      ],
+      "event_steps": [
+        500,
+        1200,
+        2000
+      ],
+      "states": [
+        0,
+        1,
+        0
+      ],
+      "next_states": [
+        null,
+        null,
+        null
+      ],
+      "rewards": [
+        0.02,
+        0.02,
+        0.0
+      ],
+      "deltas": [
+        0.02,
+        0.02,
+        -0.01
+      ],
+      "td_targets": [
+        0.02,
+        0.02,
+        0.0
+      ],
+      "values_before": [
+        0.0,
+        0.0,
+        0.01
+      ],
+      "values_after": [
+        0.01,
+        0.01,
+        0.005
+      ],
+      "value_table": [
+        0.005,
+        0.01
+      ],
+      "gamma": 0.0,
+      "lamda": 0.0,
+      "value_lr": 0.5,
+      "value_initial": 0.0
+    }
+  },
+  "first_sweep": {
+    "0.0": {
+      "value_table": [
+        0.0,
+        0.0,
+        0.0,
+        0.1
+      ],
+      "v0": 0.0,
+      "expected_v0": 0.0
+    },
+    "0.5": {
+      "value_table": [
+        0.0091125,
+        0.020250000000000004,
+        0.045000000000000005,
+        0.1
+      ],
+      "v0": 0.0091125,
+      "expected_v0": 0.0091125
+    },
+    "0.9": {
+      "value_table": [
+        0.05314410000000002,
+        0.06561000000000002,
+        0.08100000000000002,
+        0.1
+      ],
+      "v0": 0.05314410000000002,
+      "expected_v0": 0.05314410000000001
+    },
+    "1.0": {
+      "value_table": [
+        0.0729,
+        0.08100000000000002,
+        0.09000000000000001,
+        0.1
+      ],
+      "v0": 0.0729,
+      "expected_v0": 0.0729
+    }
+  },
+  "convergence": {
+    "0.0": {
+      "episodes": 300,
+      "value_table": [
+        0.7289999999084814,
+        0.8099999999910743,
+        0.899999999999421,
+        0.9999999999999813
+      ],
+      "v0": 0.7289999999084814
+    },
+    "0.5": {
+      "episodes": 300,
+      "value_table": [
+        0.7289999999853704,
+        0.8099999999975044,
+        0.899999999999702,
+        0.9999999999999813
+      ],
+      "v0": 0.7289999999853704
+    },
+    "0.9": {
+      "episodes": 300,
+      "value_table": [
+        0.7289999999995675,
+        0.8099999999998048,
+        0.899999999999927,
+        0.9999999999999813
+      ],
+      "v0": 0.7289999999995675
+    },
+    "1.0": {
+      "episodes": 300,
+      "value_table": [
+        0.7289999999999869,
+        0.8099999999999855,
+        0.8999999999999836,
+        0.9999999999999813
+      ],
+      "v0": 0.7289999999999869
+    },
+    "true_discounted_returns": [
+      0.729,
+      0.81,
+      0.9,
+      1.0
+    ]
+  },
+  "trace_sweep": {
+    "0.0": {
+      "event_times": [
+        50.0,
+        120.0,
+        200.0
+      ],
+      "event_steps": [
+        500,
+        1200,
+        2000
+      ],
+      "states": [
+        0,
+        1,
+        0
+      ],
+      "next_states": [
+        null,
+        null,
+        null
+      ],
+      "rewards": [
+        0.02,
+        0.02,
+        0.0
+      ],
+      "deltas": [
+        0.02,
+        0.02,
+        -0.01
+      ],
+      "td_targets": [
+        0.02,
+        0.02,
+        0.0
+      ],
+      "values_before": [
+        0.0,
+        0.0,
+        0.01
+      ],
+      "values_after": [
+        0.01,
+        0.01,
+        0.005
+      ],
+      "value_table": [
+        0.005,
+        0.01
+      ],
+      "gamma": 0.9,
+      "lamda": 0.0,
+      "value_lr": 0.5,
+      "value_initial": 0.0
+    },
+    "0.5": {
+      "event_times": [
+        50.0,
+        120.0,
+        200.0
+      ],
+      "event_steps": [
+        500,
+        1200,
+        2000
+      ],
+      "states": [
+        0,
+        1,
+        0
+      ],
+      "next_states": [
+        null,
+        null,
+        null
+      ],
+      "rewards": [
+        0.02,
+        0.02,
+        0.0
+      ],
+      "deltas": [
+        0.02,
+        0.02,
+        -0.0145
+      ],
+      "td_targets": [
+        0.02,
+        0.02,
+        0.0
+      ],
+      "values_before": [
+        0.0,
+        0.0,
+        0.0145
+      ],
+      "values_after": [
+        0.01,
+        0.01,
+        0.005781874999999999
+      ],
+      "value_table": [
+        0.005781874999999999,
+        0.0067375
+      ],
+      "gamma": 0.9,
+      "lamda": 0.5,
+      "value_lr": 0.5,
+      "value_initial": 0.0
+    },
+    "0.9": {
+      "event_times": [
+        50.0,
+        120.0,
+        200.0
+      ],
+      "event_steps": [
+        500,
+        1200,
+        2000
+      ],
+      "states": [
+        0,
+        1,
+        0
+      ],
+      "next_states": [
+        null,
+        null,
+        null
+      ],
+      "rewards": [
+        0.02,
+        0.02,
+        0.0
+      ],
+      "deltas": [
+        0.02,
+        0.02,
+        -0.0181
+      ],
+      "td_targets": [
+        0.02,
+        0.02,
+        0.0
+      ],
+      "values_before": [
+        0.0,
+        0.0,
+        0.0181
+      ],
+      "values_after": [
+        0.01,
+        0.01,
+        0.0031122949999999993
+      ],
+      "value_table": [
+        0.0031122949999999993,
+        0.002669499999999999
+      ],
+      "gamma": 0.9,
+      "lamda": 0.9,
+      "value_lr": 0.5,
+      "value_initial": 0.0
+    },
+    "1.0": {
+      "event_times": [
+        50.0,
+        120.0,
+        200.0
+      ],
+      "event_steps": [
+        500,
+        1200,
+        2000
+      ],
+      "states": [
+        0,
+        1,
+        0
+      ],
+      "next_states": [
+        null,
+        null,
+        null
+      ],
+      "rewards": [
+        0.02,
+        0.02,
+        0.0
+      ],
+      "deltas": [
+        0.02,
+        0.02,
+        -0.019000000000000003
+      ],
+      "td_targets": [
+        0.02,
+        0.02,
+        0.0
+      ],
+      "values_before": [
+        0.0,
+        0.0,
+        0.019000000000000003
+      ],
+      "values_after": [
+        0.01,
+        0.01,
+        0.001805000000000001
+      ],
+      "value_table": [
+        0.001805000000000001,
+        0.0014499999999999982
+      ],
+      "gamma": 0.9,
+      "lamda": 1.0,
+      "value_lr": 0.5,
+      "value_initial": 0.0
+    }
+  },
+  "single_reward_sweep": {
+    "0.0": {
+      "weight_updates": 0,
+      "spikes": 613,
+      "first_spike_ms": 35.7,
+      "ee_mean_abs_delta": 0.0,
+      "ee_max_abs_delta": 0.0,
+      "ee_signed_sum": 0.0,
+      "fraction_at_w_max": 0.0,
+      "structural_zeros_preserved": true,
+      "inhibitory_rows_unchanged": true,
+      "weights_in_bounds": true,
+      "all_finite": true,
+      "td_delta": 0.0,
+      "event_step": 500
+    },
+    "0.005": {
+      "weight_updates": 830,
+      "spikes": 616,
+      "first_spike_ms": 35.7,
+      "ee_mean_abs_delta": 0.006011741502263226,
+      "ee_max_abs_delta": 0.014971979936409613,
+      "ee_signed_sum": 0.04372353806190779,
+      "fraction_at_w_max": 0.0,
+      "structural_zeros_preserved": true,
+      "inhibitory_rows_unchanged": true,
+      "weights_in_bounds": true,
+      "all_finite": true,
+      "td_delta": 0.005,
+      "event_step": 500
+    },
+    "0.01": {
+      "weight_updates": 830,
+      "spikes": 616,
+      "first_spike_ms": 35.7,
+      "ee_mean_abs_delta": 0.012044076588962477,
+      "ee_max_abs_delta": 0.029578811329452864,
+      "ee_signed_sum": 0.08390108570285121,
+      "fraction_at_w_max": 0.0,
+      "structural_zeros_preserved": true,
+      "inhibitory_rows_unchanged": true,
+      "weights_in_bounds": true,
+      "all_finite": true,
+      "td_delta": 0.01,
+      "event_step": 500
+    },
+    "0.02": {
+      "weight_updates": 830,
+      "spikes": 618,
+      "first_spike_ms": 35.7,
+      "ee_mean_abs_delta": 0.024177168310323665,
+      "ee_max_abs_delta": 0.059294739944971864,
+      "ee_signed_sum": 0.21895288272950264,
+      "fraction_at_w_max": 0.0,
+      "structural_zeros_preserved": true,
+      "inhibitory_rows_unchanged": true,
+      "weights_in_bounds": true,
+      "all_finite": true,
+      "td_delta": 0.02,
+      "event_step": 500
+    },
+    "0.04": {
+      "weight_updates": 830,
+      "spikes": 621,
+      "first_spike_ms": 35.7,
+      "ee_mean_abs_delta": 0.048569242182470176,
+      "ee_max_abs_delta": 0.1192332190394502,
+      "ee_signed_sum": 0.6997513871848198,
+      "fraction_at_w_max": 0.0,
+      "structural_zeros_preserved": true,
+      "inhibitory_rows_unchanged": true,
+      "weights_in_bounds": true,
+      "all_finite": true,
+      "td_delta": 0.04,
+      "event_step": 500
+    }
+  },
+  "multi_event_lr_sweep": {
+    "0.0": {
+      "td": {
+        "event_times": [
+          50.0,
+          120.0,
+          200.0
+        ],
+        "event_steps": [
+          500,
+          1200,
+          2000
+        ],
+        "states": [
+          0,
+          1,
+          0
+        ],
+        "next_states": [
+          null,
+          null,
+          null
+        ],
+        "rewards": [
+          0.02,
+          0.02,
+          0.0
+        ],
+        "deltas": [
+          0.02,
+          0.02,
+          0.0
+        ],
+        "td_targets": [
+          0.02,
+          0.02,
+          0.0
+        ],
+        "values_before": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "values_after": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "value_table": [
+          0.0,
+          0.0
+        ],
+        "gamma": 0.9,
+        "lamda": 1.0,
+        "value_lr": 0.0,
+        "value_initial": 0.0
+      },
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 622,
+        "first_spike_ms": 35.7,
+        "ee_mean_abs_delta": 0.05365331538927874,
+        "ee_max_abs_delta": 0.13360145779906918,
+        "ee_signed_sum": 1.349285114670362,
+        "fraction_at_w_max": 0.0,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    },
+    "0.25": {
+      "td": {
+        "event_times": [
+          50.0,
+          120.0,
+          200.0
+        ],
+        "event_steps": [
+          500,
+          1200,
+          2000
+        ],
+        "states": [
+          0,
+          1,
+          0
+        ],
+        "next_states": [
+          null,
+          null,
+          null
+        ],
+        "rewards": [
+          0.02,
+          0.02,
+          0.0
+        ],
+        "deltas": [
+          0.02,
+          0.02,
+          -0.009500000000000001
+        ],
+        "td_targets": [
+          0.02,
+          0.02,
+          0.0
+        ],
+        "values_before": [
+          0.0,
+          0.0,
+          0.009500000000000001
+        ],
+        "values_after": [
+          0.005,
+          0.005,
+          0.005201250000000001
+        ],
+        "value_table": [
+          0.005201250000000001,
+          0.0028624999999999996
+        ],
+        "gamma": 0.9,
+        "lamda": 1.0,
+        "value_lr": 0.25,
+        "value_initial": 0.0
+      },
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 621,
+        "first_spike_ms": 35.7,
+        "ee_mean_abs_delta": 0.04332394329926558,
+        "ee_max_abs_delta": 0.10282610946171655,
+        "ee_signed_sum": 0.4041384857745949,
+        "fraction_at_w_max": 0.0,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    },
+    "0.5": {
+      "td": {
+        "event_times": [
+          50.0,
+          120.0,
+          200.0
+        ],
+        "event_steps": [
+          500,
+          1200,
+          2000
+        ],
+        "states": [
+          0,
+          1,
+          0
+        ],
+        "next_states": [
+          null,
+          null,
+          null
+        ],
+        "rewards": [
+          0.02,
+          0.02,
+          0.0
+        ],
+        "deltas": [
+          0.02,
+          0.02,
+          -0.019000000000000003
+        ],
+        "td_targets": [
+          0.02,
+          0.02,
+          0.0
+        ],
+        "values_before": [
+          0.0,
+          0.0,
+          0.019000000000000003
+        ],
+        "values_after": [
+          0.01,
+          0.01,
+          0.001805000000000001
+        ],
+        "value_table": [
+          0.001805000000000001,
+          0.0014499999999999982
+        ],
+        "gamma": 0.9,
+        "lamda": 1.0,
+        "value_lr": 0.5,
+        "value_initial": 0.0
+      },
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 617,
+        "first_spike_ms": 35.7,
+        "ee_mean_abs_delta": 0.03218115007828462,
+        "ee_max_abs_delta": 0.07188829260988469,
+        "ee_signed_sum": 0.0919424896894876,
+        "fraction_at_w_max": 0.0,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    },
+    "1.0": {
+      "td": {
+        "event_times": [
+          50.0,
+          120.0,
+          200.0
+        ],
+        "event_steps": [
+          500,
+          1200,
+          2000
+        ],
+        "states": [
+          0,
+          1,
+          0
+        ],
+        "next_states": [
+          null,
+          null,
+          null
+        ],
+        "rewards": [
+          0.02,
+          0.02,
+          0.0
+        ],
+        "deltas": [
+          0.02,
+          0.02,
+          -0.038000000000000006
+        ],
+        "td_targets": [
+          0.02,
+          0.02,
+          0.0
+        ],
+        "values_before": [
+          0.0,
+          0.0,
+          0.038000000000000006
+        ],
+        "values_after": [
+          0.02,
+          0.02,
+          -0.030780000000000002
+        ],
+        "value_table": [
+          -0.030780000000000002,
+          -0.014200000000000008
+        ],
+        "gamma": 0.9,
+        "lamda": 1.0,
+        "value_lr": 1.0,
+        "value_initial": 0.0
+      },
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 614,
+        "first_spike_ms": 35.7,
+        "ee_mean_abs_delta": 0.011778871480755394,
+        "ee_max_abs_delta": 0.04594528809736475,
+        "ee_signed_sum": -0.4740889448324923,
+        "fraction_at_w_max": 0.0,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    }
+  },
+  "single_event_vs_explicit_times": {
+    "delta": 0.02,
+    "times_release_amount": 0.02,
+    "weights_allclose": true,
+    "weight_updates_equal": true
+  },
+  "negative_delta_mirror": {
+    "positive_delta": 0.002,
+    "negative_delta": -0.002,
+    "sum_allclose_zero": true,
+    "positive_updates": 830,
+    "negative_updates": 830
+  },
+  "zero_delta_gate": {
+    "td_delta": 0.0,
+    "weight_updates": 0,
+    "weights_equal_initial": true,
+    "plain_st_stdp_weight_updates": 830,
+    "plain_max_abs_delta": 0.06289529670746422
+  },
+  "dense_csr": {
+    "weight_updates_dense": 830,
+    "weight_updates_csr": 830,
+    "weights_allclose": true,
+    "weight_delta_allclose": true,
+    "spike_neurons_equal": true
+  },
+  "wrapper_matches_core": true,
+  "triplet_td_lambda": {
+    "config": {
+      "a3_plus": 0.0062,
+      "a3_minus": 0.00023
+    },
+    "weight_updates_dense": 830,
+    "weight_updates_csr": 830,
+    "weights_allclose": true,
+    "weight_delta_allclose": true,
+    "spikes": 632
+  },
+  "csr_structure": {
+    "is_csr": true,
+    "nnz": 1033,
+    "nnz_preserved": true,
+    "indptr_preserved": true,
+    "indices_preserved": true
+  },
+  "sparse_wrapper_deltas": {
+    "is_csr": true,
+    "weight_updates": 208,
+    "all_finite": true
+  },
+  "checks": {
+    "td_lambda_hand_same_state_trace": true,
+    "td_lambda_hand_trace_propagates_to_previous_state": true,
+    "td_lambda_hand_three_events_lamda_one": true,
+    "td_lambda_lamda_zero_equals_td0": true,
+    "td_lambda_gamma_zero_ignores_lamda": true,
+    "td_lambda_first_sweep_matches_lr_gamma_lamda_cubed": true,
+    "td_lambda_chain_converges_to_discounted_returns": true,
+    "td_lambda_credit_assignment_sweep_matches_hand": true,
+    "td_lambda_single_sweep_reward_feedback_changes_spiking": true,
+    "td_lambda_single_sweep_zero_reward_blocks_plasticity": true,
+    "td_lambda_single_sweep_grows_weights_within_bounds": true,
+    "td_lambda_lr_zero_uses_raw_rewards": true,
+    "td_lambda_lr_quarter_tracks_expected": true,
+    "td_lambda_lr_half_tracks_expected": true,
+    "td_lambda_lr_one_tracks_expected": true,
+    "td_lambda_lr_sweep_reward_feedback_changes_spiking": true,
+    "td_lambda_single_event_matches_explicit_release_times": true,
+    "td_lambda_negative_delta_mirrors_positive": true,
+    "td_lambda_zero_delta_gates_all_plasticity": true,
+    "td_lambda_dense_csr_core_equivalent": true,
+    "td_lambda_wrapper_matches_core": true,
+    "td_lambda_triplet_dense_csr_equivalent": true,
+    "td_lambda_csr_structure_preserved": true,
+    "td_lambda_sparse_wrapper_accepts_deltas": true,
+    "td_lambda_all_metrics_finite": true
+  }
+}
