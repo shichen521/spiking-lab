@@ -158,6 +158,18 @@ policy averages the leaf action values. ``delta = target - Q(s, a)`` feeds the
 same step-level dopamine increments as the other tabular critics.
 
 
+``retrace_lambda_rpe`` is the off-policy tabular Retrace(lambda) critic
+(Munos, Stepleton, Harutyunyan & Bellemare 2016; Sutton & Barto 2018,
+Section 12.9): for each event the target is the coefficient-weighted
+multi-step return
+``G_t = Q(s_t, a_t) + delta_t + sum_{k>=1} gamma^k (prod_{i=1..k} c_{t+i}) delta_{t+k}``
+with ``delta_j = r_j + gamma * sum_a' pi(a'|s_{j+1}) Q(s_{j+1}, a') - Q(s_j, a_j)``
+and trace coefficients ``c_j = lamda * min(1, pi(a_j|s_j) / mu(a_j|s_j))``
+(``lamda``-bounded, low-variance, safe for any behaviour policy ``mu``).
+Episodes are delimited by terminal next states; ``delta = G_t - Q(s_t, a_t)``
+feeds the same step-level dopamine increments as the other tabular critics.
+
+
 References
 ----------
 Rescorla RA, Wagner AR (1972). A theory of Pavlovian conditioning: variations
@@ -3718,6 +3730,267 @@ def n_step_expected_sarsa_rpe(
         "dt": float(dt),
         "n_step": n_step,
         "gamma": float(gamma),
+        "learning_rate": float(learning_rate),
+        "q_initial": q_initial_out,
+    }
+
+def retrace_lambda_rpe(
+    event_times,
+    states,
+    actions,
+    rewards,
+    next_states,
+    n_states,
+    n_actions,
+    duration,
+    dt,
+    *,
+    lamda=0.9,
+    gamma=0.9,
+    learning_rate=0.1,
+    q_initial=0.0,
+    target_policy=None,
+    behavior_policy=None,
+):
+    """Tabular off-policy Retrace(lambda) with step-level dopamine deltas.
+
+    Implements off-policy tabular Retrace(lambda) (Munos, Stepleton,
+    Harutyunyan & Bellemare 2016, "Safe and Efficient Off-Policy Reinforcement
+    Learning"; Sutton & Barto 2018, Section 12.9). For event ``t`` with state
+    ``s``, action ``a`` and next state ``s'`` (``None`` = terminal) the target
+    is the Retrace lambda-return
+
+    ``G_t = Q(s_t, a_t) + delta_t
+       + sum_{k >= 1} gamma^k (prod_{i=1..k} c_{t+i}) delta_{t+k}``
+
+    with ``delta_j = r_j + gamma * sum_a' pi(a'|s_{j+1}) Q(s_{j+1}, a')
+    - Q(s_j, a_j)`` and ``c_j = lamda * min(1, pi(a_j|s_j) / mu(a_j|s_j))``.
+    The episode ends at the first event whose next state is ``None`` (or at
+    the end of the event list); the sum stops there. All Q values are taken
+    from the table before this event's update. ``delta = G_t - Q(s_t, a_t)``,
+    ``Q(s_t, a_t) <- Q(s_t, a_t) + learning_rate * delta`` and ``delta`` is
+    added to the dopamine increment of the nearest simulation step.
+
+    Trace coefficients are bounded by ``lamda`` (``min(1, rho) <= 1``), so the
+    off-policy corrections never blow up. ``lamda = 0`` reduces to the one-step
+    expected-SARSA target ``r + gamma * V_pi(s')`` with ``V_pi(x) =
+    sum_a pi(a|x) Q(x, a)``; on-policy (``mu = pi``) the ratios are 1 and the
+    return is the ``Q^pi(lambda)`` trace return. ``gamma = 0`` gives the
+    per-event immediate reward.
+
+    Parameters
+    ----------
+    event_times, states, rewards, next_states, n_states, duration, dt
+        Same as :func:`sarsa_rpe`.
+    actions : sequence of int
+        Action taken in each event, an integer in ``[0, n_actions)``.
+    n_actions : int
+        Number of discrete actions, an integer >= 1.
+    lamda : float, default 0.9
+        Trace-decay parameter, finite and in ``[0, 1]``.
+    gamma : float, default 0.9
+        Discount factor, finite and in ``[0, 1]``.
+    learning_rate : float, default 0.1
+        Learning rate, finite and in ``[0, 1]``.
+    q_initial : float, sequence of float, or 2-D array-like, default 0.0
+        Initial action values: scalar, flat sequence of length
+        ``n_states * n_actions`` in row-major order, or an ``n_states x
+        n_actions`` nested sequence.
+    target_policy : sequence of sequences of float, optional
+        Target policy table of shape ``(n_states, n_actions)``: each row holds
+        non-negative, finite action probabilities summing to 1. When omitted
+        the uniform policy ``1 / n_actions`` is used.
+    behavior_policy : sequence of sequences of float, optional
+        Behaviour policy table of shape ``(n_states, n_actions)`` with the
+        same constraints as ``target_policy``; must be positive on every
+        visited state-action pair. When omitted the uniform policy
+        ``1 / n_actions`` is used.
+
+    Returns
+    -------
+    dict
+        The keys of :func:`sarsa_rpe` (``event_times``, ``event_steps``,
+        ``states``, ``actions``, ``next_states``, ``rewards``, ``deltas``,
+        ``td_targets``, ``q_values_before``, ``q_values_after``, ``q_table``,
+        ``dopamine_deltas``, ``n_states``, ``n_actions``, ``duration``,
+        ``dt``, ``gamma``, ``learning_rate``, ``q_initial``) plus ``lamda``,
+        ``target_policy_table`` and ``behavior_policy_table``.
+    """
+    if (
+        isinstance(lamda, (bool, np.bool_))
+        or not isinstance(lamda, (int, float, np.integer, np.floating))
+        or not np.isfinite(float(lamda))
+        or float(lamda) < 0.0
+        or float(lamda) > 1.0
+    ):
+        raise ValueError("lamda must be finite and lie in [0, 1]")
+    lamda = float(lamda)
+    if isinstance(n_actions, (bool, np.bool_)) or not isinstance(
+        n_actions, (int, np.integer)
+    ):
+        raise ValueError("n_actions must be an integer >= 1")
+    if int(n_actions) < 1:
+        raise ValueError("n_actions must be an integer >= 1")
+    n_actions = int(n_actions)
+    if (
+        isinstance(learning_rate, (bool, np.bool_))
+        or not isinstance(learning_rate, (int, float, np.integer, np.floating))
+        or not np.isfinite(float(learning_rate))
+        or float(learning_rate) < 0.0
+        or float(learning_rate) > 1.0
+    ):
+        raise ValueError("learning_rate must be finite and lie in [0, 1]")
+    if (
+        isinstance(gamma, (bool, np.bool_))
+        or not isinstance(gamma, (int, float, np.integer, np.floating))
+        or not np.isfinite(float(gamma))
+        or float(gamma) < 0.0
+        or float(gamma) > 1.0
+    ):
+        raise ValueError("gamma must be finite and lie in [0, 1]")
+    (
+        n_states,
+        _values,
+        _value_initial_out,
+        times,
+        steps,
+        n_steps,
+        reward_values,
+        parsed_states,
+        parsed_next,
+    ) = _prepare_td_inputs(
+        event_times,
+        states,
+        rewards,
+        next_states,
+        n_states,
+        duration,
+        dt,
+        gamma,
+        learning_rate,
+        0.0,
+    )
+
+    q_values, q_initial_out = _parse_q_initial_array(
+        q_initial, n_states, n_actions
+    )
+    n_events = times.size
+    parsed_actions = _parse_policy_action_sequence(
+        actions, n_events, n_actions, "actions"
+    )
+
+    def _policy_table(policy, name):
+        if policy is None:
+            return np.full(
+                (n_states, n_actions), 1.0 / float(n_actions), dtype=float
+            )
+        try:
+            array = np.asarray(policy)
+            if array.dtype == np.bool_:
+                raise ValueError(
+                    f"{name} must be a (n_states, n_actions) table of probabilities"
+                )
+            table = np.asarray(policy, dtype=float)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"{name} must be a (n_states, n_actions) table of probabilities"
+            ) from exc
+        if table.shape != (n_states, n_actions):
+            raise ValueError(
+                f"{name} must have shape ({n_states}, {n_actions})"
+            )
+        if not np.all(np.isfinite(table)):
+            raise ValueError(f"{name} entries must be finite")
+        if np.any(table < 0.0):
+            raise ValueError(f"{name} entries must be non-negative")
+        if not np.allclose(table.sum(axis=1), 1.0, rtol=0.0, atol=1e-9):
+            raise ValueError(f"{name} rows must sum to 1")
+        return np.array(table, dtype=float, copy=True)
+
+    target_table = _policy_table(target_policy, "target_policy")
+    behavior_table = _policy_table(behavior_policy, "behavior_policy")
+    for index in range(n_events):
+        if behavior_table[parsed_states[index], parsed_actions[index]] <= 0.0:
+            raise ValueError(
+                "behavior_policy must be positive for every visited state-action pair"
+            )
+
+    deltas = np.zeros(n_events, dtype=float)
+    td_targets = np.zeros(n_events, dtype=float)
+    q_before = np.zeros(n_events, dtype=float)
+    q_after = np.zeros(n_events, dtype=float)
+    dopamine_deltas = np.zeros(n_steps, dtype=float)
+
+    def _expected(state):
+        if state is None:
+            return 0.0
+        return float(np.dot(target_table[state], q_values[state]))
+
+    for index in range(n_events):
+        s = parsed_states[index]
+        a = parsed_actions[index]
+        q_before[index] = float(q_values[s, a])
+        last = index
+        while last + 1 < n_events and parsed_next[last] is not None:
+            last += 1
+        s_last = parsed_states[last]
+        a_last = parsed_actions[last]
+        g = float(reward_values[last]) + float(gamma) * _expected(
+            parsed_next[last]
+        )
+        for j in range(last - 1, index - 1, -1):
+            s_j = parsed_states[j]
+            a_j = parsed_actions[j]
+            q_j = float(q_values[s_j, a_j])
+            delta_j = (
+                float(reward_values[j])
+                + float(gamma) * _expected(parsed_next[j])
+                - q_j
+            )
+            s_next = parsed_states[j + 1]
+            a_next = parsed_actions[j + 1]
+            ratio = float(target_table[s_next, a_next]) / float(
+                behavior_table[s_next, a_next]
+            )
+            c_next = lamda * min(1.0, ratio)
+            g = (
+                q_j
+                + delta_j
+                + float(gamma)
+                * c_next
+                * (g - float(q_values[s_next, a_next]))
+            )
+        td_targets[index] = g
+        delta = g - float(q_values[s, a])
+        deltas[index] = delta
+        q_values[s, a] = float(q_values[s, a]) + float(learning_rate) * delta
+        q_after[index] = float(q_values[s, a])
+        dopamine_deltas[steps[index]] += delta
+
+    q_table = [[float(v) for v in row] for row in q_values]
+    target_policy_table = [[float(v) for v in row] for row in target_table]
+    behavior_policy_table = [[float(v) for v in row] for row in behavior_table]
+    return {
+        "event_times": [float(t) for t in times],
+        "event_steps": [int(s) for s in steps],
+        "states": parsed_states,
+        "actions": parsed_actions,
+        "next_states": list(parsed_next),
+        "rewards": [float(r) for r in reward_values],
+        "deltas": [float(d) for d in deltas],
+        "td_targets": [float(t) for t in td_targets],
+        "q_values_before": [float(v) for v in q_before],
+        "q_values_after": [float(v) for v in q_after],
+        "q_table": q_table,
+        "target_policy_table": target_policy_table,
+        "behavior_policy_table": behavior_policy_table,
+        "dopamine_deltas": dopamine_deltas,
+        "n_states": n_states,
+        "n_actions": n_actions,
+        "duration": float(duration),
+        "dt": float(dt),
+        "gamma": float(gamma),
+        "lamda": lamda,
         "learning_rate": float(learning_rate),
         "q_initial": q_initial_out,
     }
