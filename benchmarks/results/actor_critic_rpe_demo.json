@@ -1,0 +1,480 @@
+{
+  "description": "Reward-modulated (three-factor) STDP driven by a tabular one-step actor-critic (Round 31). Each event carries a state, a chosen action and an optional next state. delta = r + gamma*V(s') - V(s) updates the critic value V(s) <- V(s) + critic_lr*delta, updates the softmax action preferences theta(s, a) <- theta(s, a) + actor_lr*delta*(1_a - pi(.|s)) and gates the eligibility trace through the standard dopamine kernel. With actor_lr = 0 the deltas reproduce the tabular TD(0) critic; with critic_lr = 0 the values stay fixed while the policy learns.",
+  "reference": "Sutton & Barto (2018) Reinforcement Learning: An Introduction, 2nd ed., MIT Press, Section 13.5 (one-step actor-critic) and Section 13.2 (policy gradient with softmax preferences); Section 6.1 (TD(0)); Schultz, Dayan & Montague (1997); Fremaux & Gerstner (2016) three-factor reward-modulated STDP.",
+  "rule": "pi(a|s) = softmax(theta[s]); delta_k = r_k + gamma*V(s'_k) - V(s_k) (V(terminal)=0, pre-update values); theta[s_k] <- theta[s_k] + actor_lr*delta_k*(e_{a_k} - pi(.|s_k)); V(s_k) <- V(s_k) + critic_lr*delta_k; dopamine_deltas[step_k] += delta_k.",
+  "config": {
+    "n_exc": 80,
+    "n_inh": 20,
+    "p_connect": 0.1,
+    "i_bg": 1.2,
+    "duration": 300.0,
+    "dt": 0.1,
+    "seed": 0,
+    "a_plus": 0.01,
+    "a_minus": 0.0105,
+    "tau_plus": 20.0,
+    "tau_minus": 20.0,
+    "w_min": 0.0,
+    "w_max": 1.0
+  },
+  "reward_defaults": {
+    "dopamine_baseline": 0.0,
+    "dopamine_tau": 200.0,
+    "eligibility_tau": 1000.0
+  },
+  "hand": {
+    "single_event": {
+      "delta": 1.0,
+      "value_table": [
+        0.1,
+        0.0
+      ],
+      "policy_before": [
+        0.5,
+        0.5
+      ],
+      "policy_after": [
+        0.47502081252106,
+        0.52497918747894
+      ],
+      "preference_table": [
+        [
+          -0.05,
+          0.05
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "action_probs": [
+        0.5
+      ]
+    },
+    "three_actions": [
+      [
+        -0.09999999999999999,
+        -0.09999999999999999,
+        0.2
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "nonzero_preferences": [
+      [
+        0.4331669929794054,
+        0.5668330070205946
+      ],
+      [
+        0.5,
+        0.5
+      ]
+    ]
+  },
+  "learning_rate_limits": {
+    "actor_lr_0_deltas": [
+      0.02,
+      0.029,
+      -0.01
+    ],
+    "td0_deltas": [
+      0.02,
+      0.029,
+      -0.01
+    ],
+    "actor_lr_0_value_table": [
+      0.005,
+      0.0145
+    ],
+    "td0_value_table": [
+      0.005,
+      0.0145
+    ],
+    "actor_lr_0_preference_table": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "critic_lr_0_value_table": [
+      0.2,
+      0.4
+    ],
+    "critic_lr_0_policy_table": [
+      [
+        0.22879053298198812,
+        0.7712094670180119
+      ],
+      [
+        0.6090614786797792,
+        0.3909385213202208
+      ]
+    ],
+    "both_rates_zero_deltas": [
+      -0.31999999999999995,
+      0.8
+    ],
+    "both_rates_zero_td_targets": [
+      0.18000000000000002,
+      1.0
+    ],
+    "terminal_targets": [
+      1.0
+    ],
+    "nonterminal_targets": [
+      1.18
+    ],
+    "pre_update_values_before": [
+      0.0,
+      0.1
+    ],
+    "pre_update_value_table": [
+      0.09,
+      0.0
+    ],
+    "forward_deltas": [
+      0.0,
+      1.0
+    ],
+    "reverse_deltas": [
+      1.0,
+      0.45
+    ],
+    "forward_value_table": [
+      0.0,
+      0.5
+    ],
+    "reverse_value_table": [
+      0.225,
+      0.5
+    ]
+  },
+  "bandit": {
+    "reward_table": [
+      [
+        0.0,
+        1.0
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "episodes": [
+      1,
+      2,
+      5,
+      10,
+      20,
+      50,
+      100,
+      200,
+      300
+    ],
+    "actor_lr": 0.3,
+    "critic_lr": 0.3,
+    "gamma": 0.9,
+    "training_curve": {
+      "1": {
+        "policy_table": [
+          [
+            0.425557483188341,
+            0.574442516811659
+          ],
+          [
+            0.5995041885489414,
+            0.40049581145105867
+          ]
+        ],
+        "value_table": [
+          0.3,
+          0.21
+        ],
+        "p_s0_action1": 0.574442516811659,
+        "p_s1_action0": 0.5995041885489414
+      },
+      "2": {
+        "policy_table": [
+          [
+            0.3558930160098789,
+            0.6441069839901211
+          ],
+          [
+            0.6826515475329032,
+            0.31734845246709675
+          ]
+        ],
+        "value_table": [
+          0.44699999999999995,
+          0.31289999999999996
+        ],
+        "p_s0_action1": 0.6441069839901211,
+        "p_s1_action0": 0.6826515475329032
+      },
+      "5": {
+        "policy_table": [
+          [
+            0.17694514394336705,
+            0.823054856056633
+          ],
+          [
+            0.8605022089147308,
+            0.13949779108526913
+          ]
+        ],
+        "value_table": [
+          0.571619103,
+          0.4001333721
+        ],
+        "p_s0_action1": 0.823054856056633,
+        "p_s1_action0": 0.8605022089147308
+      },
+      "10": {
+        "policy_table": [
+          [
+            0.03760162728369921,
+            0.9623983727163007
+          ],
+          [
+            0.9729272106304344,
+            0.027072789369565527
+          ]
+        ],
+        "value_table": [
+          0.5877659278453082,
+          0.4114361494917158
+        ],
+        "p_s0_action1": 0.9623983727163007,
+        "p_s1_action0": 0.9729272106304344
+      },
+      "20": {
+        "policy_table": [
+          [
+            0.0011595284241539652,
+            0.998840471575846
+          ],
+          [
+            0.9991846793170938,
+            0.0008153206829063029
+          ]
+        ],
+        "value_table": [
+          0.5882349195996611,
+          0.4117644437197628
+        ],
+        "p_s0_action1": 0.998840471575846,
+        "p_s1_action0": 0.9991846793170938
+      },
+      "50": {
+        "policy_table": [
+          [
+            2.9278642896445185e-08,
+            0.9999999707213572
+          ],
+          [
+            0.9999999794282828,
+            2.0571717209174803e-08
+          ]
+        ],
+        "value_table": [
+          0.5882352941176469,
+          0.4117647058823528
+        ],
+        "p_s0_action1": 0.9999999707213572,
+        "p_s1_action0": 0.9999999794282828
+      },
+      "100": {
+        "policy_table": [
+          [
+            6.346447489586766e-16,
+            0.9999999999999993
+          ],
+          [
+            0.9999999999999996,
+            4.459131559291736e-16
+          ]
+        ],
+        "value_table": [
+          0.5882352941176471,
+          0.4117647058823529
+        ],
+        "p_s0_action1": 0.9999999999999993,
+        "p_s1_action0": 0.9999999999999996
+      },
+      "200": {
+        "policy_table": [
+          [
+            2.9818799393567695e-31,
+            1.0
+          ],
+          [
+            1.0,
+            2.095124077749234e-31
+          ]
+        ],
+        "value_table": [
+          0.5882352941176471,
+          0.4117647058823529
+        ],
+        "p_s0_action1": 1.0,
+        "p_s1_action0": 1.0
+      },
+      "300": {
+        "policy_table": [
+          [
+            1.4010370348643625e-46,
+            1.0
+          ],
+          [
+            1.0,
+            9.843945716325223e-47
+          ]
+        ],
+        "value_table": [
+          0.5882352941176471,
+          0.4117647058823529
+        ],
+        "p_s0_action1": 1.0,
+        "p_s1_action0": 1.0
+      }
+    },
+    "actor_lr_sweep": {
+      "0.05": {
+        "p_s0_action1": 0.9999999774086826,
+        "p_s1_action0": 0.9999999786992535
+      },
+      "0.1": {
+        "p_s0_action1": 0.9999999999999996,
+        "p_s1_action0": 0.9999999999999996
+      },
+      "0.3": {
+        "p_s0_action1": 1.0,
+        "p_s1_action0": 1.0
+      },
+      "0.5": {
+        "p_s0_action1": 1.0,
+        "p_s1_action0": 1.0
+      }
+    },
+    "critic_lr_sweep": {
+      "0.05": {
+        "p_s0_action1": 1.0,
+        "p_s1_action0": 1.0
+      },
+      "0.1": {
+        "p_s0_action1": 1.0,
+        "p_s1_action0": 1.0
+      },
+      "0.3": {
+        "p_s0_action1": 1.0,
+        "p_s1_action0": 1.0
+      },
+      "0.5": {
+        "p_s0_action1": 1.0,
+        "p_s1_action0": 1.0
+      }
+    },
+    "positive_move": {
+      "before": [
+        0.5,
+        0.5
+      ],
+      "after": [
+        0.37754066879814546,
+        0.6224593312018546
+      ]
+    },
+    "negative_move": {
+      "before": [
+        0.5,
+        0.5
+      ],
+      "after": [
+        0.6224593312018546,
+        0.37754066879814546
+      ]
+    }
+  },
+  "network": {
+    "zero_gate": {
+      "deltas": [
+        0.0,
+        0.0
+      ],
+      "dopamine_nonzero": 0,
+      "weight_updates": 0,
+      "weights_equal_initial": true,
+      "plain_st_stdp_weight_updates": 830,
+      "plain_max_abs_delta": 0.06289529670746422
+    },
+    "positive_reward_metrics": {
+      "weight_updates": 830,
+      "spikes": 618,
+      "ee_mean_abs_delta": 0.024177168310323665,
+      "ee_max_abs_delta": 0.059294739944971864,
+      "ee_signed_sum": 0.21895288272950264,
+      "structural_zeros_preserved": true,
+      "inhibitory_rows_unchanged": true,
+      "weights_in_bounds": true,
+      "all_finite": true
+    },
+    "positive_dopamine_step": 0.02,
+    "actor_lr_independent": true,
+    "negative_mirror": {
+      "weight_updates_pos": 97,
+      "weight_updates_neg": 97,
+      "pos_sum": 0.0027380350633765677,
+      "neg_sum": -0.0027380350633765677,
+      "sum_allclose_zero": true,
+      "spike_neurons_equal": true
+    }
+  },
+  "dense_csr": {
+    "weight_updates_dense": 97,
+    "weight_updates_csr": 97,
+    "weights_allclose": true,
+    "weight_delta_allclose": true,
+    "spike_neurons_equal": true
+  },
+  "wrapper_matches_core": true,
+  "csr_structure": {
+    "is_csr": true,
+    "nnz": 131,
+    "nnz_preserved": true,
+    "indptr_preserved": true,
+    "indices_preserved": true
+  },
+  "checks": {
+    "actor_critic_hand_derived_single_event": true,
+    "actor_critic_hand_derived_three_actions": true,
+    "actor_critic_hand_derived_nonzero_preferences": true,
+    "actor_critic_actor_lr_zero_matches_td0": true,
+    "actor_critic_actor_lr_zero_keeps_policy": true,
+    "actor_critic_critic_lr_zero_keeps_values": true,
+    "actor_critic_both_rates_zero_uses_immediate_errors": true,
+    "actor_critic_terminal_ignores_bootstrap": true,
+    "actor_critic_nonterminal_bootstraps_value_initial": true,
+    "actor_critic_delta_uses_pre_update_values": true,
+    "actor_critic_event_order_matters": true,
+    "actor_critic_contextual_bandit_converges": true,
+    "actor_critic_contextual_bandit_good_action_rises": true,
+    "actor_critic_bandit_actor_lr_sweep_learns": true,
+    "actor_critic_bandit_critic_lr_sweep_learns": true,
+    "actor_critic_reward_moves_chosen_action_probability": true,
+    "actor_critic_zero_delta_gates_all_plasticity": true,
+    "actor_critic_network_positive_reward_drives_updates": true,
+    "actor_critic_actor_lr_does_not_change_network_deltas": true,
+    "actor_critic_negative_delta_mirrors_positive": true,
+    "actor_critic_dense_csr_core_equivalent": true,
+    "actor_critic_wrapper_matches_core": true,
+    "actor_critic_csr_structure_preserved": true,
+    "actor_critic_all_metrics_finite": true
+  }
+}
