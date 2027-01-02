@@ -169,6 +169,18 @@ and trace coefficients ``c_j = lamda * min(1, pi(a_j|s_j) / mu(a_j|s_j))``
 Episodes are delimited by terminal next states; ``delta = G_t - Q(s_t, a_t)``
 feeds the same step-level dopamine increments as the other tabular critics.
 
+``actor_critic_lambda_rpe`` is the tabular episodic actor-critic with
+eligibility traces (Sutton & Barto 2018, Section 13.5, boxed algorithm
+"Actor-Critic with Eligibility Traces (episodic)"): a softmax preference
+table and a state-value critic, each with its own accumulating eligibility
+trace. For an event at state ``s`` with chosen action ``a`` the critic error
+is ``delta = reward + gamma * V(s') - V(s)`` (``V(terminal) = 0``); the
+critic trace adds ``1`` at ``s``, the actor trace adds the policy-gradient
+``1_a - pi(.|s)`` at ``(s, :)``; preferences are updated with
+``actor_lr * delta * actor_trace`` and values with
+``critic_lr * delta * value_trace``; afterwards both traces are reset at a
+terminal next state or decayed by ``gamma * lamda``. ``lamda = 0`` reproduces
+``actor_critic_rpe`` exactly.
 
 References
 ----------
@@ -3993,4 +4005,269 @@ def retrace_lambda_rpe(
         "lamda": lamda,
         "learning_rate": float(learning_rate),
         "q_initial": q_initial_out,
+    }
+def actor_critic_lambda_rpe(
+    event_times,
+    states,
+    actions,
+    rewards,
+    next_states,
+    n_states,
+    n_actions,
+    duration,
+    dt,
+    *,
+    gamma=0.9,
+    lamda=0.9,
+    actor_lr=0.1,
+    critic_lr=0.1,
+    value_initial=0.0,
+    preference_initial=0.0,
+):
+    """Tabular actor-critic with eligibility traces and a softmax policy.
+
+    Implements the episodic backward view "Actor-Critic with Eligibility
+    Traces" of Sutton & Barto (2018, Section 13.5): a tabular softmax policy
+    ``pi(a|s) = softmax(theta[s])`` with actor eligibility trace over
+    action preferences and a state-value critic with its own state
+    eligibility trace. Events are processed in the given list order. For an
+    event at state ``s`` with action ``a``, reward ``r`` and next state
+    ``s'`` (``None`` = terminal):
+
+    ``delta = r + gamma * V(s') - V(s)`` (``V(terminal) = 0``, values taken
+    before this event's updates);
+    accumulate the critic trace ``e_v[s] += 1`` and the actor trace
+    ``e_h[s, :] += one_hot(a) - pi(.|s)``;
+    ``theta += actor_lr * delta * e_h``;
+    ``V += critic_lr * delta * e_v``; ``delta`` is added to the dopamine
+    increment of the nearest simulation step (the same step-level path as
+    :func:`actor_critic_rpe`); finally both traces are reset to zero at a
+    terminal next state and decayed by ``gamma * lamda`` otherwise.
+
+    With ``lamda = 0`` this reproduces :func:`actor_critic_rpe` exactly.
+
+    Parameters
+    ----------
+    event_times, states, rewards, next_states, n_states, duration, dt
+        Same as :func:`td0_rpe`.
+    actions : sequence of int
+        Chosen action index of each event, an integer in ``[0, n_actions)``.
+    n_actions : int
+        Number of actions (>= 1).
+    gamma : float, default 0.9
+        Discount factor, finite and in ``[0, 1]``.
+    lamda : float, default 0.9
+        Trace-decay parameter, finite and in ``[0, 1]``.
+    actor_lr : float, default 0.1
+        Actor (policy preference) learning rate, finite and in ``[0, 1]``.
+    critic_lr : float, default 0.1
+        Critic (value) learning rate, finite and in ``[0, 1]``.
+    value_initial : float or sequence of float, default 0.0
+        Same as :func:`actor_critic_rpe` (used for the critic value table).
+    preference_initial : float, sequence of float, or 2-D array-like, default 0.0
+        Initial action preferences: a scalar applied to every ``(s, a)``
+        entry, a flat sequence of length ``n_states * n_actions`` in
+        row-major order, or an ``n_states x n_actions`` nested sequence.
+
+    Returns
+    -------
+    dict
+        The keys of :func:`actor_critic_rpe` (``event_times``,
+        ``event_steps``, ``states``, ``actions``, ``rewards``,
+        ``next_states``, ``deltas``, ``td_targets``, ``values_before``,
+        ``values_after``, ``value_table``, ``dopamine_deltas``,
+        ``action_probs``, ``policy_before``, ``policy_after``,
+        ``policy_table``, ``preference_table``, ``n_states``,
+        ``n_actions``, ``duration``, ``dt``, ``gamma``, ``actor_lr``,
+        ``critic_lr``, ``value_initial``, ``preference_initial``) plus
+        ``lamda``, ``value_trace_table`` (final state eligibility traces)
+        and ``actor_trace_table`` (final ``n_states x n_actions`` actor
+        eligibility traces).
+    """
+    if isinstance(n_actions, (bool, np.bool_)) or not isinstance(
+        n_actions, (int, np.integer)
+    ):
+        raise ValueError("n_actions must be an integer >= 1")
+    if int(n_actions) < 1:
+        raise ValueError("n_actions must be an integer >= 1")
+    n_actions = int(n_actions)
+    if not np.isfinite(lamda) or lamda < 0.0 or lamda > 1.0:
+        raise ValueError("lamda must be finite and lie in [0, 1]")
+    lamda = float(lamda)
+    for name, value in (
+        ("actor_lr", actor_lr),
+        ("critic_lr", critic_lr),
+    ):
+        if not np.isfinite(value) or value < 0.0 or value > 1.0:
+            raise ValueError(f"{name} must be finite and lie in [0, 1]")
+    (
+        n_states,
+        values,
+        value_initial_out,
+        times,
+        steps,
+        n_steps,
+        reward_values,
+        parsed_states,
+        parsed_next,
+    ) = _prepare_td_inputs(
+        event_times,
+        states,
+        rewards,
+        next_states,
+        n_states,
+        duration,
+        dt,
+        gamma,
+        critic_lr,
+        value_initial,
+    )
+
+    try:
+        pref_array = np.asarray(preference_initial, dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "preference_initial must be finite or a sequence of "
+            "n_states * n_actions finite numbers"
+        ) from exc
+    if pref_array.ndim == 0:
+        if not np.isfinite(pref_array):
+            raise ValueError("preference_initial must be finite")
+        prefs = np.full((n_states, n_actions), float(pref_array), dtype=float)
+        preference_initial_out = float(pref_array)
+    elif pref_array.ndim == 1:
+        if pref_array.size != n_states * n_actions:
+            raise ValueError(
+                "preference_initial must be a scalar or a sequence of "
+                "length n_states * n_actions"
+            )
+        if not np.all(np.isfinite(pref_array)):
+            raise ValueError("preference_initial must be finite")
+        prefs = pref_array.astype(float).reshape(n_states, n_actions).copy()
+        preference_initial_out = [float(v) for v in pref_array]
+    elif pref_array.ndim == 2:
+        if pref_array.shape != (n_states, n_actions):
+            raise ValueError(
+                "preference_initial must have shape (n_states, n_actions)"
+            )
+        if not np.all(np.isfinite(pref_array)):
+            raise ValueError("preference_initial must be finite")
+        prefs = pref_array.astype(float).copy()
+        preference_initial_out = [
+            [float(v) for v in row] for row in pref_array
+        ]
+    else:
+        raise ValueError(
+            "preference_initial must be a scalar or a 1-D or 2-D sequence"
+        )
+
+    try:
+        action_list = list(actions)
+    except TypeError as exc:
+        raise ValueError("actions must be a sequence of integers") from exc
+    if len(action_list) != times.size:
+        raise ValueError("actions must have the same length as event_times")
+    parsed_actions = []
+    for index, raw in enumerate(action_list):
+        if isinstance(raw, (bool, np.bool_)):
+            raise ValueError(
+                f"actions[{index}] must be an integer in [0, {n_actions})"
+            )
+        try:
+            a_idx = int(raw)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"actions[{index}] must be an integer in [0, {n_actions})"
+            ) from exc
+        if a_idx != raw or a_idx < 0 or a_idx >= n_actions:
+            raise ValueError(
+                f"actions[{index}] must be an integer in [0, {n_actions})"
+            )
+        parsed_actions.append(a_idx)
+
+    def _softmax(row):
+        shifted = row - np.max(row)
+        exp = np.exp(shifted)
+        return exp / np.sum(exp)
+
+    n_events = times.size
+    deltas = np.zeros(n_events, dtype=float)
+    td_targets = np.zeros(n_events, dtype=float)
+    values_before = np.zeros(n_events, dtype=float)
+    values_after = np.zeros(n_events, dtype=float)
+    action_probs = np.zeros(n_events, dtype=float)
+    policy_before = []
+    policy_after = []
+    dopamine_deltas = np.zeros(n_steps, dtype=float)
+    value_traces = np.zeros(n_states, dtype=float)
+    actor_traces = np.zeros((n_states, n_actions), dtype=float)
+    decay = float(gamma) * lamda
+    for index in range(n_events):
+        s = parsed_states[index]
+        a = parsed_actions[index]
+        values_before[index] = values[s]
+        prob_row = _softmax(prefs[s])
+        policy_before.append([float(p) for p in prob_row])
+        action_probs[index] = float(prob_row[a])
+        next_state = parsed_next[index]
+        target = float(reward_values[index])
+        if next_state is not None:
+            target += float(gamma) * float(values[next_state])
+        td_targets[index] = target
+        delta = target - float(values[s])
+        deltas[index] = delta
+        grad = -prob_row.copy()
+        grad[a] += 1.0
+        value_traces[s] += 1.0
+        actor_traces[s, :] += grad
+        prefs = prefs + float(actor_lr) * delta * actor_traces
+        values = values + float(critic_lr) * delta * value_traces
+        values_after[index] = values[s]
+        policy_after.append([float(p) for p in _softmax(prefs[s])])
+        dopamine_deltas[steps[index]] += delta
+        if next_state is None:
+            value_traces[:] = 0.0
+            actor_traces[:] = 0.0
+        else:
+            value_traces *= decay
+            actor_traces *= decay
+
+    policy_table = [
+        [float(p) for p in _softmax(prefs[s])] for s in range(n_states)
+    ]
+    preference_table = [[float(t) for t in row] for row in prefs]
+    value_trace_table = [float(v) for v in value_traces]
+    actor_trace_table = [
+        [float(v) for v in row] for row in actor_traces
+    ]
+    return {
+        "event_times": [float(t) for t in times],
+        "event_steps": [int(s) for s in steps],
+        "states": parsed_states,
+        "actions": parsed_actions,
+        "next_states": list(parsed_next),
+        "rewards": [float(r) for r in reward_values],
+        "deltas": [float(d) for d in deltas],
+        "td_targets": [float(t) for t in td_targets],
+        "values_before": [float(v) for v in values_before],
+        "values_after": [float(v) for v in values_after],
+        "value_table": [float(v) for v in values],
+        "dopamine_deltas": dopamine_deltas,
+        "action_probs": [float(p) for p in action_probs],
+        "policy_before": policy_before,
+        "policy_after": policy_after,
+        "policy_table": policy_table,
+        "preference_table": preference_table,
+        "value_trace_table": value_trace_table,
+        "actor_trace_table": actor_trace_table,
+        "n_states": n_states,
+        "n_actions": n_actions,
+        "duration": float(duration),
+        "dt": float(dt),
+        "gamma": float(gamma),
+        "lamda": lamda,
+        "actor_lr": float(actor_lr),
+        "critic_lr": float(critic_lr),
+        "value_initial": value_initial_out,
+        "preference_initial": preference_initial_out,
     }
