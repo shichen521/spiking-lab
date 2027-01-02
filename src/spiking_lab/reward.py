@@ -101,6 +101,15 @@ the pre-update table, increments ``E(s, a)``, updates
 (all traces are reset at a terminal next state). ``lamda = 0`` reproduces
 ``sarsa_rpe`` exactly; ``gamma = 0`` ignores traces and bootstrapping.
 
+``double_q_learning_rpe`` tabular Double Q-learning critic with two
+action-value tables ``Q_A`` and ``Q_B`` (Sutton & Barto 2018, Section 6.7):
+each event updates one table ``U`` using ``A* = argmax_a' U(s', a')`` and
+bootstraps from the other table ``O``,
+``delta = r + gamma O(s', A*) - U(s, a)``; the per-event choice of ``U``
+follows ``update_rule`` (``"alternating"`` starts at table A for event index
+0 of every call). The element-wise mean of both tables is returned as
+``q_table``.
+
 
 References
 ----------
@@ -2385,4 +2394,259 @@ def sarsa_lambda_rpe(
         "lamda": lamda,
         "learning_rate": float(learning_rate),
         "q_initial": q_initial_out,
+    }
+
+
+def double_q_learning_rpe(
+    event_times,
+    states,
+    actions,
+    rewards,
+    next_states,
+    n_states,
+    n_actions,
+    duration,
+    dt,
+    *,
+    gamma=0.9,
+    learning_rate=0.1,
+    q_initial=0.0,
+    q_initial_b=None,
+    update_rule="alternating",
+):
+    """Tabular Double Q-learning with step-level dopamine deltas.
+
+    Implements the Double Q-learning algorithm of Sutton & Barto (2018,
+    Section 6.7, Maximization Bias and Double Learning): two action-value
+    tables ``Q_A`` and ``Q_B`` are maintained. Each event updates one table
+    ``U`` and bootstraps from the other table ``O``:
+
+    ``A* = argmax_a' U(s', a')`` (first action index breaks ties);
+    ``delta = r + gamma * O(s', A*) - U(s, a)`` (``U(terminal, .) = 0``,
+    values taken before this event's update);
+    ``U(s, a) += learning_rate * delta``; and ``delta`` is added to the
+    dopamine increment of the nearest simulation step (the same step-level
+    path as :func:`td0_rpe`).
+
+    Selecting the next action with one table and estimating its value with
+    the other decouples selection from evaluation, which reduces the
+    maximization bias of single-table Q-learning. ``update_rule`` picks the
+    updated table per event: ``"alternating"`` (event index 0 updates A,
+    index 1 updates B, ...), ``"a"`` (always A) or ``"b"`` (always B).
+    ``"alternating"`` restarts at table A for event index 0 of every call,
+    so continuing from a previous result requires an explicit rule or an
+    even-length split. The resulting ``dopamine_deltas`` drive the
+    reward-modulated STDP pathway directly.
+
+    Parameters
+    ----------
+    event_times, states, actions, rewards, next_states, n_states, duration, dt
+        Same as :func:`q_learning_rpe`.
+    n_actions : int
+        Number of actions (>= 1).
+    gamma : float, default 0.9
+        Discount factor, finite and in ``[0, 1]``.
+    learning_rate : float, default 0.1
+        Step size, finite and in ``[0, 1]``.
+    q_initial : float, sequence of float, or 2-D array-like, default 0.0
+        Initial values of table ``Q_A``: a scalar applied to every
+        ``(s, a)`` entry, a flat sequence of length ``n_states * n_actions``
+        in row-major order, or an ``n_states x n_actions`` nested sequence.
+    q_initial_b : same forms as ``q_initial`` or None, default None
+        Initial values of table ``Q_B``; ``None`` reuses ``q_initial``.
+    update_rule : {"alternating", "a", "b"}, default "alternating"
+        Which table each event updates.
+
+    Returns
+    -------
+    dict
+        ``event_times``, ``event_steps``, ``states``, ``actions``,
+        ``rewards``, ``next_states``, ``deltas``, ``td_targets``,
+        ``q_values_before`` and ``q_values_after`` (the updated table's
+        Q(s, a) before/after the event's update, per event),
+        ``updated_tables`` (per-event ``"a"`` or ``"b"``), ``q_table_a``,
+        ``q_table_b`` (final tables), ``q_table`` (their element-wise mean,
+        usable as the next call's ``q_initial`` together with
+        ``q_table_b`` for ``q_initial_b``), ``dopamine_deltas``,
+        ``n_states``, ``n_actions``, ``duration``, ``dt``, ``gamma``,
+        ``learning_rate``, ``q_initial``, ``q_initial_b``, ``update_rule``.
+    """
+    if isinstance(n_actions, (bool, np.bool_)) or not isinstance(
+        n_actions, (int, np.integer)
+    ):
+        raise ValueError("n_actions must be an integer >= 1")
+    if int(n_actions) < 1:
+        raise ValueError("n_actions must be an integer >= 1")
+    n_actions = int(n_actions)
+    if (
+        isinstance(learning_rate, (bool, np.bool_))
+        or not isinstance(learning_rate, (int, float, np.integer, np.floating))
+        or not np.isfinite(float(learning_rate))
+        or float(learning_rate) < 0.0
+        or float(learning_rate) > 1.0
+    ):
+        raise ValueError("learning_rate must be finite and lie in [0, 1]")
+    if not isinstance(update_rule, str) or update_rule not in (
+        "alternating",
+        "a",
+        "b",
+    ):
+        raise ValueError("update_rule must be 'alternating', 'a' or 'b'")
+    (
+        n_states,
+        _values,
+        _value_initial_out,
+        times,
+        steps,
+        n_steps,
+        reward_values,
+        parsed_states,
+        parsed_next,
+    ) = _prepare_td_inputs(
+        event_times,
+        states,
+        rewards,
+        next_states,
+        n_states,
+        duration,
+        dt,
+        gamma,
+        learning_rate,
+        0.0,
+    )
+
+    def _parse_q_array(value, name):
+        try:
+            array = np.asarray(value, dtype=float)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"{name} must be finite or a sequence of "
+                "n_states * n_actions finite numbers"
+            ) from exc
+        if array.ndim == 0:
+            if not np.isfinite(array):
+                raise ValueError(f"{name} must be finite")
+            return (
+                np.full((n_states, n_actions), float(array), dtype=float),
+                float(array),
+            )
+        if array.ndim == 1:
+            if array.size != n_states * n_actions:
+                raise ValueError(
+                    f"{name} must be a scalar or a sequence of "
+                    "length n_states * n_actions"
+                )
+            if not np.all(np.isfinite(array)):
+                raise ValueError(f"{name} must be finite")
+            return (
+                array.astype(float).reshape(n_states, n_actions).copy(),
+                [float(v) for v in array],
+            )
+        if array.ndim == 2:
+            if array.shape != (n_states, n_actions):
+                raise ValueError(
+                    f"{name} must have shape (n_states, n_actions)"
+                )
+            if not np.all(np.isfinite(array)):
+                raise ValueError(f"{name} must be finite")
+            return (
+                array.astype(float).copy(),
+                [[float(v) for v in row] for row in array],
+            )
+        raise ValueError(f"{name} must be a scalar or a 1-D or 2-D sequence")
+
+    q_a, q_initial_out = _parse_q_array(q_initial, "q_initial")
+    if q_initial_b is None:
+        q_b = q_a.copy()
+        q_initial_b_out = q_initial_out
+    else:
+        q_b, q_initial_b_out = _parse_q_array(q_initial_b, "q_initial_b")
+
+    try:
+        action_list = list(actions)
+    except TypeError as exc:
+        raise ValueError("actions must be a sequence of integers") from exc
+    if len(action_list) != times.size:
+        raise ValueError("actions must have the same length as event_times")
+    parsed_actions = []
+    for index, raw in enumerate(action_list):
+        if isinstance(raw, (bool, np.bool_)):
+            raise ValueError(
+                f"actions[{index}] must be an integer in [0, {n_actions})"
+            )
+        try:
+            a_idx = int(raw)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"actions[{index}] must be an integer in [0, {n_actions})"
+            ) from exc
+        if a_idx != raw or a_idx < 0 or a_idx >= n_actions:
+            raise ValueError(
+                f"actions[{index}] must be an integer in [0, {n_actions})"
+            )
+        parsed_actions.append(a_idx)
+
+    n_events = times.size
+    deltas = np.zeros(n_events, dtype=float)
+    td_targets = np.zeros(n_events, dtype=float)
+    q_before = np.zeros(n_events, dtype=float)
+    q_after = np.zeros(n_events, dtype=float)
+    dopamine_deltas = np.zeros(n_steps, dtype=float)
+    updated_tables = []
+    for index in range(n_events):
+        if update_rule == "alternating":
+            which = "a" if index % 2 == 0 else "b"
+        else:
+            which = update_rule
+        updated_tables.append(which)
+        if which == "a":
+            update_table, other_table = q_a, q_b
+        else:
+            update_table, other_table = q_b, q_a
+        s = parsed_states[index]
+        a = parsed_actions[index]
+        q_before[index] = update_table[s, a]
+        next_state = parsed_next[index]
+        target = float(reward_values[index])
+        if next_state is not None:
+            best_next = int(np.argmax(update_table[next_state]))
+            target += float(gamma) * float(other_table[next_state, best_next])
+        td_targets[index] = target
+        delta = target - float(update_table[s, a])
+        deltas[index] = delta
+        update_table[s, a] = update_table[s, a] + float(learning_rate) * delta
+        q_after[index] = update_table[s, a]
+        dopamine_deltas[steps[index]] += delta
+
+    q_table_a = [[float(v) for v in row] for row in q_a]
+    q_table_b = [[float(v) for v in row] for row in q_b]
+    q_table = [
+        [0.5 * (float(x) + float(y)) for x, y in zip(row_a, row_b)]
+        for row_a, row_b in zip(q_a, q_b)
+    ]
+    return {
+        "event_times": [float(t) for t in times],
+        "event_steps": [int(s) for s in steps],
+        "states": parsed_states,
+        "actions": parsed_actions,
+        "next_states": list(parsed_next),
+        "rewards": [float(r) for r in reward_values],
+        "deltas": [float(d) for d in deltas],
+        "td_targets": [float(t) for t in td_targets],
+        "q_values_before": [float(v) for v in q_before],
+        "q_values_after": [float(v) for v in q_after],
+        "updated_tables": updated_tables,
+        "q_table_a": q_table_a,
+        "q_table_b": q_table_b,
+        "q_table": q_table,
+        "dopamine_deltas": dopamine_deltas,
+        "n_states": n_states,
+        "n_actions": n_actions,
+        "duration": float(duration),
+        "dt": float(dt),
+        "gamma": float(gamma),
+        "learning_rate": float(learning_rate),
+        "q_initial": q_initial_out,
+        "q_initial_b": q_initial_b_out,
+        "update_rule": update_rule,
     }
