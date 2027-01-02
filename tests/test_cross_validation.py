@@ -8,7 +8,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-pytest.importorskip("brian2")
+_HAS_BRIAN2 = importlib.util.find_spec("brian2") is not None
+requires_brian2 = pytest.mark.skipif(
+    not _HAS_BRIAN2, reason="optional dependency brian2 is not installed"
+)
 
 from spiking_lab.models import (
     simulate_adex,
@@ -28,6 +31,7 @@ def _load_bench():
     return mod
 
 
+@requires_brian2
 def test_lif_matches_brian2_euler():
     mod = _load_bench()
     n, dt, i_na = 2000, 0.1, 1.5
@@ -39,6 +43,7 @@ def test_lif_matches_brian2_euler():
     assert np.max(np.abs(ours["spike_times"] - spikes_ref)) < 1e-9
 
 
+@requires_brian2
 def test_izhikevich_matches_brian2_euler():
     mod = _load_bench()
     n, dt, i_value = 4000, 0.1, 10.0
@@ -51,6 +56,7 @@ def test_izhikevich_matches_brian2_euler():
     assert np.max(np.abs(ours["spike_times"] - spikes_ref)) < 1e-9
 
 
+@requires_brian2
 def test_hh_matches_brian2_rk4():
     mod = _load_bench()
     n, dt, i_ext = 10000, 0.01, 10.0
@@ -62,6 +68,7 @@ def test_hh_matches_brian2_rk4():
     assert np.max(np.abs(ours["spike_times"] - spikes_ref)) < 1e-9
 
 
+@requires_brian2
 def test_adex_matches_brian2_euler():
     mod = _load_bench()
     n_neurons, dt_ms, current_pA = 5000, 0.1, 700.0
@@ -76,6 +83,7 @@ def test_adex_matches_brian2_euler():
     assert np.max(np.abs(ours["spike_times"] - spikes_ref)) < 1e-9
 
 
+@requires_brian2
 def test_stdp_pair_matches_brian2():
     mod = _load_bench()
     for dt_ms in (10.0, -10.0):
@@ -84,6 +92,7 @@ def test_stdp_pair_matches_brian2():
         assert abs(ours - ref) < 1e-9
 
 
+@requires_brian2
 def test_lif_network_matches_brian2_euler():
     bench = Path(__file__).resolve().parents[1] / "benchmarks" / "compare_brian2_network.py"
     spec = importlib.util.spec_from_file_location("compare_brian2_network", bench)
@@ -102,6 +111,7 @@ def test_lif_network_matches_brian2_euler():
     assert np.array_equal(ours["counts"], expected_counts)
 
 
+@requires_brian2
 def test_lif_network_statistics_match_brian2():
     benchmarks = Path(__file__).resolve().parents[1] / "benchmarks"
 
@@ -144,6 +154,7 @@ def test_lif_network_statistics_match_brian2():
     assert stats.compare_summary_stats(s_ours, s_bad)["passed"] is False
 
 
+@requires_brian2
 def test_lif_network_conductance_matches_brian2_euler():
     bench = (
         Path(__file__).resolve().parents[1]
