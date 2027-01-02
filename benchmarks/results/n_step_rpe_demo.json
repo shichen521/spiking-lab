@@ -1,0 +1,621 @@
+{
+  "description": "Reward-modulated (three-factor) STDP driven by a tabular on-policy n-step TD critic (Round 30). Each event carries a state and an optional next state; the return is the discounted sum of the next n_step rewards plus gamma^n * V of the state reached after the last reward used (V(terminal)=0). An early terminal truncates the window without bootstrap; a list end before n_step rewards bootstraps from the last known non-terminal next state. delta = G - V(s) updates V(s) and gates the eligibility trace through the standard dopamine kernel. n_step=1 reproduces TD(0); gamma=0 reproduces the Rescorla-Wagner critic on shared states.",
+  "reference": "Sutton & Barto (2018) Reinforcement Learning: An Introduction, 2nd ed., MIT Press, Section 7.1 (n-step returns, eq. 7.1); Section 6.1 (TD(0)); Rescorla & Wagner (1972); Schultz, Dayan & Montague (1997); Fremaux & Gerstner (2016) three-factor reward-modulated STDP.",
+  "rule": "G_k = sum_{j=0}^{m-1} gamma^j r_{k+j} + gamma^m V(s'_{k+m-1}) (V(terminal)=0, m = min(n_step, rewards until terminal/list end)); delta_k = G_k - V(s_k); V(s_k) <- V(s_k) + value_lr * delta_k; dopamine_deltas[step_k] += delta_k.",
+  "config": {
+    "n_exc": 80,
+    "n_inh": 20,
+    "p_connect": 0.1,
+    "i_bg": 1.2,
+    "duration": 300.0,
+    "dt": 0.1,
+    "seed": 0,
+    "a_plus": 0.01,
+    "a_minus": 0.0105,
+    "tau_plus": 20.0,
+    "tau_minus": 20.0,
+    "w_min": 0.0,
+    "w_max": 1.0
+  },
+  "reward_defaults": {
+    "dopamine_baseline": 0.0,
+    "dopamine_tau": 200.0,
+    "eligibility_tau": 1000.0
+  },
+  "triplet": {
+    "a3_plus": 0.0062,
+    "a3_minus": 0.00023
+  },
+  "chain": {
+    "gamma": 0.9,
+    "value_lr": 0.1,
+    "episodes": 300,
+    "hand_two": {
+      "event_times": [
+        10.0,
+        20.0
+      ],
+      "event_steps": [
+        100,
+        200
+      ],
+      "states": [
+        0,
+        1
+      ],
+      "next_states": [
+        1,
+        null
+      ],
+      "rewards": [
+        0.0,
+        1.0
+      ],
+      "deltas": [
+        0.9,
+        1.0
+      ],
+      "td_targets": [
+        0.9,
+        1.0
+      ],
+      "values_before": [
+        0.0,
+        0.0
+      ],
+      "values_after": [
+        0.45,
+        0.5
+      ],
+      "value_table": [
+        0.45,
+        0.5
+      ],
+      "n_step": 2,
+      "gamma": 0.9,
+      "value_lr": 0.5,
+      "value_initial": 0.0
+    },
+    "hand_three": {
+      "event_times": [
+        10.0,
+        20.0,
+        30.0,
+        40.0
+      ],
+      "event_steps": [
+        100,
+        200,
+        300,
+        400
+      ],
+      "states": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "next_states": [
+        1,
+        2,
+        3,
+        null
+      ],
+      "rewards": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "deltas": [
+        0.0,
+        0.81,
+        0.9,
+        1.0
+      ],
+      "td_targets": [
+        0.0,
+        0.81,
+        0.9,
+        1.0
+      ],
+      "values_before": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "values_after": [
+        0.0,
+        0.405,
+        0.45,
+        0.5
+      ],
+      "value_table": [
+        0.0,
+        0.405,
+        0.45,
+        0.5
+      ],
+      "n_step": 3,
+      "gamma": 0.9,
+      "value_lr": 0.5,
+      "value_initial": 0.0
+    },
+    "early_terminal": {
+      "event_times": [
+        10.0,
+        20.0,
+        30.0
+      ],
+      "event_steps": [
+        100,
+        200,
+        300
+      ],
+      "states": [
+        0,
+        1,
+        0
+      ],
+      "next_states": [
+        1,
+        null,
+        null
+      ],
+      "rewards": [
+        1.0,
+        2.0,
+        5.0
+      ],
+      "deltas": [
+        2.8,
+        2.0,
+        3.6
+      ],
+      "td_targets": [
+        2.8,
+        2.0,
+        5.0
+      ],
+      "values_before": [
+        0.0,
+        0.0,
+        1.4
+      ],
+      "values_after": [
+        1.4,
+        1.0,
+        3.2
+      ],
+      "value_table": [
+        3.2,
+        1.0
+      ],
+      "n_step": 3,
+      "gamma": 0.9,
+      "value_lr": 0.5,
+      "value_initial": 0.0
+    },
+    "list_end_bootstrap": {
+      "event_times": [
+        10.0,
+        20.0
+      ],
+      "event_steps": [
+        100,
+        200
+      ],
+      "states": [
+        0,
+        1
+      ],
+      "next_states": [
+        1,
+        2
+      ],
+      "rewards": [
+        1.0,
+        0.0
+      ],
+      "deltas": [
+        0.924,
+        -0.03999999999999998
+      ],
+      "td_targets": [
+        1.324,
+        0.36000000000000004
+      ],
+      "values_before": [
+        0.4,
+        0.4
+      ],
+      "values_after": [
+        0.8620000000000001,
+        0.38
+      ],
+      "value_table": [
+        0.8620000000000001,
+        0.38,
+        0.4
+      ],
+      "n_step": 5,
+      "gamma": 0.9,
+      "value_lr": 0.5,
+      "value_initial": 0.4
+    },
+    "convergence": {
+      "1": {
+        "value_table": [
+          0.7289999999084814,
+          0.8099999999910743,
+          0.899999999999421,
+          0.9999999999999813
+        ],
+        "deltas_first_sweep": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "value_table_first_sweep": [
+          0.0,
+          0.0,
+          0.0,
+          0.1
+        ]
+      },
+      "2": {
+        "value_table": [
+          0.7289999999995309,
+          0.8099999999994789,
+          0.8999999999999831,
+          0.9999999999999813
+        ],
+        "deltas_first_sweep": [
+          0.0,
+          0.0,
+          0.9,
+          1.0
+        ],
+        "value_table_first_sweep": [
+          0.0,
+          0.0,
+          0.09000000000000001,
+          0.1
+        ]
+      },
+      "3": {
+        "value_table": [
+          0.728999999999531,
+          0.809999999999985,
+          0.8999999999999831,
+          0.9999999999999813
+        ],
+        "deltas_first_sweep": [
+          0.0,
+          0.81,
+          0.9,
+          1.0
+        ],
+        "value_table_first_sweep": [
+          0.0,
+          0.08100000000000002,
+          0.09000000000000001,
+          0.1
+        ]
+      },
+      "4": {
+        "value_table": [
+          0.7289999999999865,
+          0.809999999999985,
+          0.8999999999999831,
+          0.9999999999999813
+        ],
+        "deltas_first_sweep": [
+          0.7290000000000001,
+          0.81,
+          0.9,
+          1.0
+        ],
+        "value_table_first_sweep": [
+          0.0729,
+          0.08100000000000002,
+          0.09000000000000001,
+          0.1
+        ]
+      },
+      "10": {
+        "value_table": [
+          0.7289999999999865,
+          0.809999999999985,
+          0.8999999999999831,
+          0.9999999999999813
+        ],
+        "deltas_first_sweep": [
+          0.7290000000000001,
+          0.81,
+          0.9,
+          1.0
+        ],
+        "value_table_first_sweep": [
+          0.0729,
+          0.08100000000000002,
+          0.09000000000000001,
+          0.1
+        ]
+      },
+      "true_discounted_returns": [
+        0.729,
+        0.81,
+        0.9,
+        1.0
+      ]
+    },
+    "first_sweep": {
+      "1": [
+        0.0,
+        0.0,
+        0.0,
+        0.1
+      ],
+      "2": [
+        0.0,
+        0.0,
+        0.09000000000000001,
+        0.1
+      ],
+      "3": [
+        0.0,
+        0.08100000000000002,
+        0.09000000000000001,
+        0.1
+      ],
+      "4": [
+        0.0729,
+        0.08100000000000002,
+        0.09000000000000001,
+        0.1
+      ],
+      "10": [
+        0.0729,
+        0.08100000000000002,
+        0.09000000000000001,
+        0.1
+      ]
+    }
+  },
+  "n1_vs_td0": {
+    "n1_deltas": [
+      0.02,
+      0.009000000000000001,
+      0.024049999999999995,
+      -0.0145
+    ],
+    "td0_deltas": [
+      0.02,
+      0.009000000000000001,
+      0.024049999999999995,
+      -0.0145
+    ],
+    "n1_value_table": [
+      0.022024999999999996,
+      -0.00275
+    ],
+    "td0_value_table": [
+      0.022024999999999996,
+      -0.00275
+    ]
+  },
+  "gamma_zero_vs_rescorla_wagner": {
+    "rescorla_wagner_deltas": [
+      0.02,
+      -0.01
+    ],
+    "td0_gamma_zero_deltas": [
+      0.02,
+      0.0,
+      0.019999999999999997,
+      -0.01
+    ],
+    "n_step_gamma_zero_deltas": [
+      0.02,
+      -0.01
+    ]
+  },
+  "single_reward_sweep": {
+    "0.0": {
+      "weight_updates": 0,
+      "spikes": 613,
+      "first_spike_ms": 35.7,
+      "ee_mean_abs_delta": 0.0,
+      "ee_max_abs_delta": 0.0,
+      "ee_signed_sum": 0.0,
+      "structural_zeros_preserved": true,
+      "inhibitory_rows_unchanged": true,
+      "weights_in_bounds": true,
+      "all_finite": true,
+      "td_delta": 0.0,
+      "event_step": 500
+    },
+    "0.005": {
+      "weight_updates": 830,
+      "spikes": 616,
+      "first_spike_ms": 35.7,
+      "ee_mean_abs_delta": 0.006011741502263226,
+      "ee_max_abs_delta": 0.014971979936409613,
+      "ee_signed_sum": 0.04372353806190779,
+      "structural_zeros_preserved": true,
+      "inhibitory_rows_unchanged": true,
+      "weights_in_bounds": true,
+      "all_finite": true,
+      "td_delta": 0.005,
+      "event_step": 500
+    },
+    "0.01": {
+      "weight_updates": 830,
+      "spikes": 616,
+      "first_spike_ms": 35.7,
+      "ee_mean_abs_delta": 0.012044076588962477,
+      "ee_max_abs_delta": 0.029578811329452864,
+      "ee_signed_sum": 0.08390108570285121,
+      "structural_zeros_preserved": true,
+      "inhibitory_rows_unchanged": true,
+      "weights_in_bounds": true,
+      "all_finite": true,
+      "td_delta": 0.01,
+      "event_step": 500
+    },
+    "0.02": {
+      "weight_updates": 830,
+      "spikes": 618,
+      "first_spike_ms": 35.7,
+      "ee_mean_abs_delta": 0.024177168310323665,
+      "ee_max_abs_delta": 0.059294739944971864,
+      "ee_signed_sum": 0.21895288272950264,
+      "structural_zeros_preserved": true,
+      "inhibitory_rows_unchanged": true,
+      "weights_in_bounds": true,
+      "all_finite": true,
+      "td_delta": 0.02,
+      "event_step": 500
+    },
+    "0.04": {
+      "weight_updates": 830,
+      "spikes": 621,
+      "first_spike_ms": 35.7,
+      "ee_mean_abs_delta": 0.048569242182470176,
+      "ee_max_abs_delta": 0.1192332190394502,
+      "ee_signed_sum": 0.6997513871848198,
+      "structural_zeros_preserved": true,
+      "inhibitory_rows_unchanged": true,
+      "weights_in_bounds": true,
+      "all_finite": true,
+      "td_delta": 0.04,
+      "event_step": 500
+    }
+  },
+  "zero_delta_gate": {
+    "td_delta": 0.0,
+    "weight_updates": 0,
+    "weights_equal_initial": true,
+    "plain_st_stdp_weight_updates": 830,
+    "plain_max_abs_delta": 0.06289529670746422
+  },
+  "n_dependence": {
+    "n1_deltas": [
+      0.02,
+      0.029,
+      -0.01
+    ],
+    "n2_deltas": [
+      0.038000000000000006,
+      0.02,
+      -0.019000000000000003
+    ],
+    "n1_weights": {
+      "weight_updates": 830,
+      "spikes": 625,
+      "first_spike_ms": 35.7,
+      "ee_mean_abs_delta": 0.05538866237449342,
+      "ee_max_abs_delta": 0.13469148463999678,
+      "ee_signed_sum": 1.3832063020448122,
+      "structural_zeros_preserved": true,
+      "inhibitory_rows_unchanged": true,
+      "weights_in_bounds": true,
+      "all_finite": true,
+      "deltas": [
+        0.02,
+        0.029,
+        -0.01
+      ]
+    },
+    "n2_weights": {
+      "weight_updates": 830,
+      "spikes": 625,
+      "first_spike_ms": 35.7,
+      "ee_mean_abs_delta": 0.05359896285489245,
+      "ee_max_abs_delta": 0.12548435097181132,
+      "ee_signed_sum": 0.7711354385691264,
+      "structural_zeros_preserved": true,
+      "inhibitory_rows_unchanged": true,
+      "weights_in_bounds": true,
+      "all_finite": true,
+      "deltas": [
+        0.038000000000000006,
+        0.02,
+        -0.019000000000000003
+      ]
+    },
+    "weights_differ": true
+  },
+  "dense_csr": {
+    "weight_updates_dense": 97,
+    "weight_updates_csr": 97,
+    "weights_allclose": true,
+    "weight_delta_allclose": true,
+    "spike_neurons_equal": true
+  },
+  "wrapper_matches_core": true,
+  "triplet_td": {
+    "config": {
+      "a3_plus": 0.0062,
+      "a3_minus": 0.00023
+    },
+    "weight_updates_dense": 97,
+    "weight_updates_csr": 97,
+    "weights_allclose": true,
+    "weight_delta_allclose": true
+  },
+  "csr_structure": {
+    "is_csr": true,
+    "nnz": 131,
+    "nnz_preserved": true,
+    "indptr_preserved": true,
+    "indices_preserved": true
+  },
+  "sparse_wrapper_deltas": {
+    "is_csr": true,
+    "weight_updates": 96,
+    "all_finite": true
+  },
+  "conductance_equiv": {
+    "weight_updates_dense": 93,
+    "weight_updates_csr": 93,
+    "weights_allclose": true,
+    "weight_delta_allclose": true,
+    "spike_neurons_equal": true
+  },
+  "conductance_wrapper_matches_core": true,
+  "conductance_sparse_wrapper": {
+    "is_csr": true,
+    "weight_updates": 96,
+    "all_finite": true
+  },
+  "checks": {
+    "n_step_hand_derived_two_event_window": true,
+    "n_step_hand_derived_three_event_window": true,
+    "n_step_early_terminal_truncates_without_bootstrap": true,
+    "n_step_list_end_bootstraps_with_value_initial": true,
+    "n_step_one_reproduces_td0": true,
+    "n_step_gamma_zero_reproduces_td0_for_all_n": true,
+    "n_step_gamma_zero_shared_state_matches_rescorla_wagner": true,
+    "n_step_chain_converges_for_all_n": true,
+    "n_step_first_sweep_credit_assignment_by_n": true,
+    "n_step_larger_n_assigns_earlier_credit": true,
+    "n_step_single_reward_sweep_changes_spiking": true,
+    "n_step_zero_reward_blocks_plasticity": true,
+    "n_step_zero_delta_gates_all_plasticity": true,
+    "n_step_network_weights_depend_on_n": true,
+    "n_step_one_network_matches_td0_network": true,
+    "n_step_dense_csr_core_equivalent": true,
+    "n_step_wrapper_matches_core": true,
+    "n_step_triplet_dense_csr_equivalent": true,
+    "n_step_csr_structure_preserved": true,
+    "n_step_sparse_wrapper_accepts_deltas": true,
+    "n_step_conductance_dense_csr_core_equivalent": true,
+    "n_step_conductance_wrapper_matches_core": true,
+    "n_step_conductance_sparse_wrapper_accepts_deltas": true,
+    "n_step_all_metrics_finite": true
+  }
+}

@@ -34,6 +34,14 @@ incremented at the current state, the TD error is computed exactly as in
 ``lamda = 0`` reproduces ``td0_rpe``; ``lamda = 1`` keeps traces undecayed and
 is the Monte-Carlo-like end of the spectrum.
 
+``n_step_rpe`` generalises the tabular critic to n-step returns
+``G = reward_0 + gamma*reward_1 + ... + gamma^(n-1)*reward_(n-1) +
+gamma^n * V(s'_last)``: every event's error is ``G - V(s)`` against the value
+table at the time the event is processed, the value of the event's own state
+is updated by ``value_lr * delta``, and ``delta`` feeds the same step-level
+dopamine increments. ``n_step = 1`` reproduces ``td0_rpe``; ``gamma = 0``
+reproduces the Rescorla-Wagner critic (one shared value) regardless of n.
+
 References
 ----------
 Rescorla RA, Wagner AR (1972). A theory of Pavlovian conditioning: variations
@@ -568,6 +576,154 @@ def td_lambda_rpe(
         "dt": float(dt),
         "gamma": float(gamma),
         "lamda": lamda,
+        "value_lr": float(value_lr),
+        "value_initial": value_initial_out,
+    }
+
+def n_step_rpe(
+    event_times,
+    states,
+    rewards,
+    next_states,
+    n_states,
+    duration,
+    dt,
+    *,
+    n_step=3,
+    gamma=0.9,
+    value_lr=0.1,
+    value_initial=0.0,
+):
+    """Tabular on-policy n-step reward prediction error.
+
+    The critic is the one-step TD critic of :func:`td0_rpe` generalised to
+    n-step returns (Sutton & Barto, 2018, Section 7.1, eq. 7.1). Events are
+    processed in the given list order. For event ``i`` with state ``s`` the
+    return is the discounted sum of rewards of the next ``n_step`` events
+    (starting at event ``i``) plus the discounted value of the state reached
+    after the last reward used:
+
+    ``G = r_i + gamma*r_(i+1) + ... + gamma^(n-1)*r_(i+n-1) + gamma^n*V(s'_(i+n-1))``
+
+    with ``V(terminal) = 0``. The episode ends early when an event's next
+    state is ``None``: the return is then truncated at that event's reward
+    with no bootstrap. When the event list ends before ``n_step`` rewards
+    have been collected, the return is truncated at the last available reward
+    and, if its next state is not terminal, bootstrapped from that state's
+    current value. The error ``delta = G - V(s)`` is computed against the
+    value table at the time the event is processed, then
+    ``V(s) <- V(s) + value_lr * delta`` and ``delta`` is added to the
+    dopamine increment of the nearest simulation step.
+
+    Parameters
+    ----------
+    event_times, states, rewards, next_states, n_states, duration, dt
+        Same as :func:`td0_rpe`.
+    n_step : int, default 3
+        Number of reward events in the return, an integer >= 1. ``n_step = 1``
+        reproduces :func:`td0_rpe` exactly.
+    gamma : float, default 0.9
+        Discount factor, finite and in ``[0, 1]``. With ``gamma = 0`` the
+        return is just the event's own reward, so every ``n_step`` reproduces
+        :func:`td0_rpe` with ``gamma = 0``.
+    value_lr : float, default 0.1
+        Value learning rate, finite and in ``[0, 1]``.
+    value_initial : float or sequence of float, default 0.0
+        Same as :func:`td0_rpe`.
+
+    Returns
+    -------
+    dict
+        The keys of :func:`td0_rpe` (``event_times``, ``event_steps``,
+        ``states``, ``next_states``, ``rewards``, ``deltas``, ``td_targets``,
+        ``values_before``, ``values_after``, ``value_table``,
+        ``dopamine_deltas``, ``n_states``, ``duration``, ``dt``, ``gamma``,
+        ``value_lr``, ``value_initial``) plus ``n_step``.
+    """
+    if isinstance(n_step, (bool, np.bool_)) or not isinstance(
+        n_step, (int, np.integer)
+    ):
+        raise ValueError("n_step must be an integer >= 1")
+    if int(n_step) < 1:
+        raise ValueError("n_step must be an integer >= 1")
+    n_step = int(n_step)
+    (
+        n_states,
+        values,
+        value_initial_out,
+        times,
+        steps,
+        n_steps,
+        reward_values,
+        parsed_states,
+        parsed_next,
+    ) = _prepare_td_inputs(
+        event_times,
+        states,
+        rewards,
+        next_states,
+        n_states,
+        duration,
+        dt,
+        gamma,
+        value_lr,
+        value_initial,
+    )
+
+    n_events = times.size
+    deltas = np.zeros(n_events, dtype=float)
+    td_targets = np.zeros(n_events, dtype=float)
+    values_before = np.zeros(n_events, dtype=float)
+    values_after = np.zeros(n_events, dtype=float)
+    dopamine_deltas = np.zeros(n_steps, dtype=float)
+    for index in range(n_events):
+        s = parsed_states[index]
+        values_before[index] = values[s]
+        total = 0.0
+        discount = 1.0
+        last = index
+        for offset in range(n_step):
+            j = index + offset
+            if j >= n_events:
+                break
+            total += discount * float(reward_values[j])
+            last = j
+            if parsed_next[j] is None:
+                discount = 0.0
+                break
+            discount *= float(gamma)
+        if discount != 0.0:
+            # Non-terminal after the last reward used: bootstrap from the
+            # state reached there (gamma^n after n_step rewards, or the
+            # remaining discount when the event list ended early).
+            s_boot = parsed_next[last]
+            if s_boot is not None:
+                total += discount * values[s_boot]
+        target = total
+        td_targets[index] = target
+        delta = target - values[s]
+        deltas[index] = delta
+        values[s] = values[s] + float(value_lr) * delta
+        values_after[index] = values[s]
+        dopamine_deltas[steps[index]] += delta
+
+    return {
+        "event_times": [float(t) for t in times],
+        "event_steps": [int(s) for s in steps],
+        "states": parsed_states,
+        "next_states": list(parsed_next),
+        "rewards": [float(r) for r in reward_values],
+        "deltas": [float(d) for d in deltas],
+        "td_targets": [float(t) for t in td_targets],
+        "values_before": [float(v) for v in values_before],
+        "values_after": [float(v) for v in values_after],
+        "value_table": [float(v) for v in values],
+        "dopamine_deltas": dopamine_deltas,
+        "n_states": n_states,
+        "duration": float(duration),
+        "dt": float(dt),
+        "n_step": n_step,
+        "gamma": float(gamma),
         "value_lr": float(value_lr),
         "value_initial": value_initial_out,
     }
