@@ -1,0 +1,844 @@
+{
+  "description": "Tabular on-policy n-step Expected SARSA critic producing step-wise dopamine increments; runs in a dense 80 E + 20 I LIF network with three-factor STDP, plus parameter sweeps and reductions to Expected SARSA / n-step SARSA.",
+  "reference": "Sutton & Barto (2018), Reinforcement Learning: An Introduction, 2nd ed., Section 7.1 (n-step returns) and Section 6.6 (Expected SARSA)",
+  "rule": "G = sum_{k=0..n-1} gamma^k r_{i+k} + gamma^n E_pi[Q(s_leaf,. )]; delta = G - Q(s,a); Q(s,a) += learning_rate * delta; dopamine_deltas[step] += delta",
+  "config": {
+    "n_exc": 80,
+    "n_inh": 20,
+    "p_connect": 0.1,
+    "i_bg": 1.2,
+    "duration": 150.0,
+    "dt": 0.1,
+    "seed": 0,
+    "a_plus": 0.01,
+    "a_minus": 0.0105,
+    "tau_plus": 20.0,
+    "tau_minus": 20.0,
+    "w_min": 0.0,
+    "w_max": 1.0
+  },
+  "reward_defaults": {
+    "dopamine_baseline": 0.0,
+    "dopamine_tau": 200.0,
+    "eligibility_tau": 1000.0
+  },
+  "triplet": {
+    "a3_plus": 0.0062,
+    "a3_minus": 0.00023
+  },
+  "single_event": {
+    "event_times": [
+      50.0
+    ],
+    "event_steps": [
+      500
+    ],
+    "states": [
+      0
+    ],
+    "actions": [
+      0
+    ],
+    "next_states": [
+      null
+    ],
+    "rewards": [
+      0.02
+    ],
+    "deltas": [
+      0.02
+    ],
+    "td_targets": [
+      0.02
+    ],
+    "expected_next_values": [
+      0.0
+    ],
+    "q_values_before": [
+      0.0
+    ],
+    "q_values_after": [
+      0.002
+    ],
+    "q_table": [
+      [
+        0.002
+      ]
+    ],
+    "policy_table": [
+      [
+        1.0
+      ]
+    ],
+    "dopamine_nonzero": 1,
+    "dopamine_abs_sum": 0.02,
+    "n_states": 1,
+    "n_actions": 1,
+    "n_step": 3,
+    "gamma": 0.9,
+    "learning_rate": 0.1
+  },
+  "hand_derived_two_step": {
+    "event_times": [
+      0.0,
+      10.0,
+      20.0
+    ],
+    "event_steps": [
+      0,
+      100,
+      200
+    ],
+    "states": [
+      0,
+      1,
+      2
+    ],
+    "actions": [
+      0,
+      0,
+      0
+    ],
+    "next_states": [
+      1,
+      2,
+      null
+    ],
+    "rewards": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "deltas": [
+      0.8500000000000001,
+      -0.2,
+      -0.2
+    ],
+    "td_targets": [
+      1.05,
+      0.0,
+      0.0
+    ],
+    "expected_next_values": [
+      0.2,
+      0.0,
+      0.0
+    ],
+    "q_values_before": [
+      0.2,
+      0.2,
+      0.2
+    ],
+    "q_values_after": [
+      0.28500000000000003,
+      0.18,
+      0.18
+    ],
+    "q_table": [
+      [
+        0.28500000000000003,
+        0.2
+      ],
+      [
+        0.18,
+        0.2
+      ],
+      [
+        0.18,
+        0.2
+      ]
+    ],
+    "policy_table": [
+      [
+        0.5,
+        0.5
+      ],
+      [
+        0.25,
+        0.75
+      ],
+      [
+        0.1,
+        0.9
+      ]
+    ],
+    "dopamine_nonzero": 3,
+    "dopamine_abs_sum": 1.25,
+    "n_states": 3,
+    "n_actions": 2,
+    "n_step": 2,
+    "gamma": 0.5,
+    "learning_rate": 0.1
+  },
+  "n_step_one": {
+    "event_times": [
+      10.0,
+      20.0,
+      30.0,
+      40.0
+    ],
+    "event_steps": [
+      100,
+      200,
+      300,
+      400
+    ],
+    "states": [
+      0,
+      1,
+      0,
+      1
+    ],
+    "actions": [
+      0,
+      1,
+      0,
+      1
+    ],
+    "next_states": [
+      1,
+      0,
+      1,
+      null
+    ],
+    "rewards": [
+      0.5,
+      -0.2,
+      1.0,
+      0.3
+    ],
+    "deltas": [
+      0.462,
+      -0.18152600000000002,
+      0.909265064,
+      0.01815260000000002
+    ],
+    "td_targets": [
+      0.662,
+      0.11847399999999997,
+      1.155465064,
+      0.3
+    ],
+    "expected_next_values": [
+      0.18,
+      0.35385999999999995,
+      0.17273896,
+      0.0
+    ],
+    "q_values_before": [
+      0.2,
+      0.3,
+      0.24620000000000003,
+      0.28184739999999997
+    ],
+    "q_values_after": [
+      0.24620000000000003,
+      0.28184739999999997,
+      0.3371265064,
+      0.28366265999999996
+    ],
+    "q_table": [
+      [
+        0.3371265064,
+        0.4
+      ],
+      [
+        0.1,
+        0.28366265999999996
+      ]
+    ],
+    "policy_table": [
+      [
+        0.3,
+        0.7
+      ],
+      [
+        0.6,
+        0.4
+      ]
+    ],
+    "dopamine_nonzero": 4,
+    "dopamine_abs_sum": 1.570943664,
+    "n_states": 2,
+    "n_actions": 2,
+    "n_step": 1,
+    "gamma": 0.9,
+    "learning_rate": 0.1
+  },
+  "gamma_zero": {
+    "event_times": [
+      10.0,
+      20.0,
+      30.0,
+      40.0
+    ],
+    "event_steps": [
+      100,
+      200,
+      300,
+      400
+    ],
+    "states": [
+      0,
+      1,
+      0,
+      1
+    ],
+    "actions": [
+      0,
+      1,
+      0,
+      1
+    ],
+    "next_states": [
+      1,
+      0,
+      1,
+      null
+    ],
+    "rewards": [
+      0.5,
+      -0.2,
+      1.0,
+      0.3
+    ],
+    "deltas": [
+      0.3,
+      -0.5,
+      0.77,
+      0.04999999999999999
+    ],
+    "td_targets": [
+      0.5,
+      -0.2,
+      1.0,
+      0.3
+    ],
+    "expected_next_values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "q_values_before": [
+      0.2,
+      0.3,
+      0.23,
+      0.25
+    ],
+    "q_values_after": [
+      0.23,
+      0.25,
+      0.30700000000000005,
+      0.255
+    ],
+    "q_table": [
+      [
+        0.30700000000000005,
+        0.4
+      ],
+      [
+        0.1,
+        0.255
+      ]
+    ],
+    "policy_table": [
+      [
+        0.3,
+        0.7
+      ],
+      [
+        0.6,
+        0.4
+      ]
+    ],
+    "dopamine_nonzero": 4,
+    "dopamine_abs_sum": 1.62,
+    "n_states": 2,
+    "n_actions": 2,
+    "n_step": 3,
+    "gamma": 0.0,
+    "learning_rate": 0.1
+  },
+  "one_hot": {
+    "event_times": [
+      10.0,
+      20.0,
+      30.0,
+      40.0,
+      50.0
+    ],
+    "event_steps": [
+      100,
+      200,
+      300,
+      400,
+      500
+    ],
+    "states": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "actions": [
+      0,
+      1,
+      0,
+      1,
+      0
+    ],
+    "next_states": [
+      1,
+      2,
+      3,
+      4,
+      null
+    ],
+    "rewards": [
+      1.0,
+      0.0,
+      0.5,
+      0.0,
+      0.2
+    ],
+    "deltas": [
+      1.1340000000000003,
+      0.17900000000000005,
+      -0.33799999999999997,
+      -0.82,
+      -0.8
+    ],
+    "td_targets": [
+      2.1340000000000003,
+      1.179,
+      0.662,
+      0.18000000000000002,
+      0.2
+    ],
+    "expected_next_values": [
+      1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "q_values_before": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "q_values_after": [
+      1.1134,
+      1.0179,
+      0.9662,
+      0.918,
+      0.9199999999999999
+    ],
+    "q_table": [
+      [
+        1.1134,
+        1.0
+      ],
+      [
+        1.0,
+        1.0179
+      ],
+      [
+        0.9662,
+        1.0
+      ],
+      [
+        1.0,
+        0.918
+      ],
+      [
+        0.9199999999999999,
+        1.0
+      ]
+    ],
+    "policy_table": [
+      [
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0
+      ],
+      [
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "dopamine_nonzero": 5,
+    "dopamine_abs_sum": 3.2710000000000004,
+    "n_states": 5,
+    "n_actions": 2,
+    "n_step": 3,
+    "gamma": 0.9,
+    "learning_rate": 0.1
+  },
+  "convergence": {
+    "final_table": [
+      [
+        0.0,
+        0.7290000000000001
+      ],
+      [
+        0.0,
+        0.81
+      ],
+      [
+        0.0,
+        0.8999999999999999
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "episodes": 300,
+    "n_step": 3,
+    "gamma": 0.9,
+    "learning_rate": 0.5
+  },
+  "gamma_sweep": {
+    "0.0": 0.5,
+    "0.5": 0.6725,
+    "0.9": 1.2612199999999998,
+    "1.0": 1.48
+  },
+  "n_step_sweep": {
+    "1": 0.662,
+    "2": 0.5953999999999999,
+    "3": 1.2612199999999998,
+    "5": 1.3487
+  },
+  "terminal_truncation": {
+    "event_times": [
+      10.0,
+      20.0,
+      30.0
+    ],
+    "event_steps": [
+      100,
+      200,
+      300
+    ],
+    "states": [
+      0,
+      1,
+      0
+    ],
+    "actions": [
+      0,
+      0,
+      0
+    ],
+    "next_states": [
+      1,
+      null,
+      null
+    ],
+    "rewards": [
+      1.0,
+      2.0,
+      5.0
+    ],
+    "deltas": [
+      2.0,
+      2.0,
+      5.0
+    ],
+    "td_targets": [
+      2.0,
+      2.0,
+      5.0
+    ],
+    "expected_next_values": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "q_values_before": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "q_values_after": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "q_table": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "policy_table": [
+      [
+        0.5,
+        0.5
+      ],
+      [
+        0.5,
+        0.5
+      ]
+    ],
+    "dopamine_nonzero": 3,
+    "dopamine_abs_sum": 9.0,
+    "n_states": 2,
+    "n_actions": 2,
+    "n_step": 3,
+    "gamma": 0.5,
+    "learning_rate": 0.0
+  },
+  "list_tail": {
+    "event_times": [
+      10.0,
+      20.0
+    ],
+    "event_steps": [
+      100,
+      200
+    ],
+    "states": [
+      0,
+      1
+    ],
+    "actions": [
+      0,
+      1
+    ],
+    "next_states": [
+      1,
+      1
+    ],
+    "rewards": [
+      1.0,
+      0.5
+    ],
+    "deltas": [
+      2.025,
+      -1.75
+    ],
+    "td_targets": [
+      2.125,
+      2.25
+    ],
+    "expected_next_values": [
+      3.5,
+      3.5
+    ],
+    "q_values_before": [
+      0.1,
+      4.0
+    ],
+    "q_values_after": [
+      0.1,
+      4.0
+    ],
+    "q_table": [
+      [
+        0.1,
+        0.2
+      ],
+      [
+        2.0,
+        4.0
+      ]
+    ],
+    "policy_table": [
+      [
+        0.5,
+        0.5
+      ],
+      [
+        0.25,
+        0.75
+      ]
+    ],
+    "dopamine_nonzero": 2,
+    "dopamine_abs_sum": 3.775,
+    "n_states": 2,
+    "n_actions": 2,
+    "n_step": 5,
+    "gamma": 0.5,
+    "learning_rate": 0.0
+  },
+  "step_sum": {
+    "event_times": [
+      50.0,
+      50.0,
+      100.0
+    ],
+    "event_steps": [
+      500,
+      500,
+      1000
+    ],
+    "states": [
+      0,
+      0,
+      0
+    ],
+    "actions": [
+      0,
+      0,
+      0
+    ],
+    "next_states": [
+      null,
+      null,
+      null
+    ],
+    "rewards": [
+      0.02,
+      -0.01,
+      0.03
+    ],
+    "deltas": [
+      0.02,
+      -0.012,
+      0.0292
+    ],
+    "td_targets": [
+      0.02,
+      -0.01,
+      0.03
+    ],
+    "expected_next_values": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "q_values_before": [
+      0.0,
+      0.002,
+      0.0007999999999999999
+    ],
+    "q_values_after": [
+      0.002,
+      0.0007999999999999999,
+      0.00372
+    ],
+    "q_table": [
+      [
+        0.00372
+      ]
+    ],
+    "policy_table": [
+      [
+        1.0
+      ]
+    ],
+    "dopamine_nonzero": 2,
+    "dopamine_abs_sum": 0.0372,
+    "n_states": 1,
+    "n_actions": 1,
+    "n_step": 2,
+    "gamma": 0.9,
+    "learning_rate": 0.1
+  },
+  "zero_gate": {
+    "dopamine_deltas_nonzero": 0,
+    "weight_updates": 0,
+    "weights_equal_initial": true
+  },
+  "positive": {
+    "n_update_steps": 830,
+    "spikes": 285,
+    "all_finite": true,
+    "weight_delta_sum": 0.16527397363633128
+  },
+  "negative": {
+    "n_update_steps": 830,
+    "spikes": 285,
+    "all_finite": true,
+    "weight_delta_sum": -0.14718793147252654
+  },
+  "mirror": {
+    "positive_delta": 0.02,
+    "negative_delta": -0.02,
+    "sum_allclose_zero": true,
+    "positive_updates": 97,
+    "negative_updates": 97
+  },
+  "dense_csr": {
+    "weight_updates_dense": 830,
+    "weight_updates_csr": 830,
+    "weights_allclose": true,
+    "weight_delta_allclose": true,
+    "spike_neurons_equal": true
+  },
+  "triplet_mode": {
+    "weight_updates_dense": 830,
+    "weight_updates_csr": 830,
+    "weights_allclose": true,
+    "spikes": 285
+  },
+  "wrapper": {
+    "weight_updates": 830,
+    "matches_core": true
+  },
+  "sparse_wrapper": {
+    "weight_updates": 813,
+    "is_csr": true,
+    "nnz_preserved": true
+  },
+  "conductance_wrapper": {
+    "weight_updates": 786,
+    "conductance_edges": 663,
+    "conductance_mean_before_uS": 0.009999999999999998,
+    "conductance_mean_after_uS": 0.01140743100477063
+  },
+  "esl_consistency": {
+    "deltas_match": true,
+    "q_table_match": true
+  },
+  "checks": {
+    "nes_single_event_delta": true,
+    "nes_single_event_q_update": true,
+    "nes_single_event_step_amount": true,
+    "nes_hand_derived_two_step_targets": true,
+    "nes_hand_derived_two_step_deltas": true,
+    "nes_hand_derived_two_step_q_table": true,
+    "nes_n_step_one_matches_expected_sarsa": true,
+    "nes_gamma_zero_immediate_reward": true,
+    "nes_one_hot_matches_n_step_sarsa": true,
+    "nes_greedy_chain_converges": true,
+    "nes_gamma_sweep_zero_and_monotone": true,
+    "nes_n_step_sweep_differs": true,
+    "nes_terminal_truncates_window": true,
+    "nes_list_tail_leaf_expectation": true,
+    "nes_step_deltas_summed": true,
+    "nes_zero_delta_gates_plasticity": true,
+    "nes_positive_reward_drives_updates": true,
+    "nes_negative_reward_drives_ltd": true,
+    "nes_positive_negative_updates_equal_count": true,
+    "nes_negative_delta_mirrors_positive": true,
+    "nes_dense_csr_core_equivalent": true,
+    "nes_triplet_dense_csr_equivalent": true,
+    "nes_wrapper_matches_core": true,
+    "nes_sparse_wrapper_accepts_deltas": true,
+    "nes_conductance_wrapper_accepts_deltas": true,
+    "nes_n_step_one_matches_expected_sarsa_lambda_zero": true
+  }
+}
