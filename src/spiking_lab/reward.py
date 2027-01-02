@@ -21,6 +21,12 @@ negative dopamine jump and LTD; a zero RPE produces no dopamine jump at all.
 This is the simplest temporal-difference-style critic; there is no state
 representation or bootstrapping, only one predicted value shared by all events.
 
+``td0_rpe`` extends the same idea to a tabular state-value critic: each event
+carries a state (and an optional next state), the critic predicts
+``V(s)`` from a learned table, and the one-step temporal-difference error
+``delta = reward + gamma * V(s_next) - V(s)`` (with ``V(terminal) = 0``)
+drives the same step-level dopamine increments.
+
 References
 ----------
 Rescorla RA, Wagner AR (1972). A theory of Pavlovian conditioning: variations
@@ -150,4 +156,238 @@ def rescorla_wagner_rpe(
         "dt": float(dt),
         "value_lr": float(value_lr),
         "value_initial": float(value_initial),
+    }
+
+
+def td0_rpe(
+    event_times,
+    states,
+    rewards,
+    next_states,
+    n_states,
+    duration,
+    dt,
+    *,
+    gamma=0.9,
+    value_lr=0.1,
+    value_initial=0.0,
+):
+    """Tabular one-step temporal-difference (TD(0)) reward prediction error.
+
+    Parameters
+    ----------
+    event_times : sequence of float
+        Event times in ms, each in ``[0, duration)``. Events are processed in
+        the given list order (no sorting); each event's error is accumulated
+        into the nearest simulation step.
+    states : sequence of int
+        State index ``s`` of each event, an integer in ``[0, n_states)``.
+    rewards : sequence of float
+        Reward at each event, finite and the same length as ``event_times``.
+    next_states : sequence of int or None
+        State index ``s'`` reached after each event, in ``[0, n_states)``; a
+        ``None`` entry marks a terminal transition, so ``V(s') = 0`` and the
+        bootstrap term vanishes for that event.
+    n_states : int
+        Number of states in the tabular value function (>= 1).
+    duration : float
+        Simulation duration in ms (finite, positive).
+    dt : float
+        Simulation time step in ms (finite, positive); ``n_steps =
+        round(duration / dt)`` with the same nearest-step rounding as
+        ``dopamine_times``.
+    gamma : float, default 0.9
+        Discount factor, finite and in ``[0, 1]``.
+    value_lr : float, default 0.1
+        Value learning rate, finite and in ``[0, 1]``.
+    value_initial : float or sequence of float, default 0.0
+        Initial value of every state before any event. Either one finite
+        scalar applied to all states, or a finite one-dimensional sequence of
+        length ``n_states`` giving each state's initial value (useful to
+        continue learning from a previously returned ``value_table``).
+
+    Returns
+    -------
+    dict
+        ``event_times``, ``event_steps``, ``states``, ``next_states``,
+        ``rewards``, ``deltas``, ``td_targets``, ``values_before``,
+        ``values_after`` (per event, in the given order), ``value_table``
+        (final tabular values, length ``n_states``), ``dopamine_deltas``
+        (float array of length ``round(duration / dt)`` of signed per-step
+        dopamine increments), ``n_states``, ``duration``, ``dt``, ``gamma``,
+        ``value_lr`` and ``value_initial``.
+
+    Notes
+    -----
+    The TD(0) update follows Sutton & Barto (2018), Section 6.1:
+    ``delta = r + gamma * V(s_next) - V(s)`` and
+    ``V(s) <- V(s) + value_lr * delta``. With ``gamma = 0`` and a terminal
+    next state every event, the rule reduces to the Rescorla-Wagner critic of
+    :func:`rescorla_wagner_rpe` (one value shared by all events), which makes
+    it a direct drop-in for the ``dopamine_deltas`` input of the network STDP
+    simulators.
+    """
+    for name, value in (("duration", duration), ("dt", dt)):
+        if not np.isfinite(value) or value <= 0.0:
+            raise ValueError(f"{name} must be finite and positive")
+    n_steps = int(round(duration / dt))
+    if n_steps < 1:
+        raise ValueError("duration / dt must cover at least one step")
+    if isinstance(n_states, (bool, np.bool_)) or not isinstance(
+        n_states, (int, np.integer)
+    ):
+        raise ValueError("n_states must be an integer >= 1")
+    if int(n_states) < 1:
+        raise ValueError("n_states must be an integer >= 1")
+    n_states = int(n_states)
+    if not np.isfinite(gamma) or gamma < 0.0 or gamma > 1.0:
+        raise ValueError("gamma must be finite and lie in [0, 1]")
+    if not np.isfinite(value_lr) or value_lr < 0.0 or value_lr > 1.0:
+        raise ValueError("value_lr must be finite and lie in [0, 1]")
+    try:
+        initial_array = np.asarray(value_initial, dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "value_initial must be finite or a sequence of n_states "
+            "finite numbers"
+        ) from exc
+    if initial_array.ndim == 0:
+        if not np.isfinite(initial_array):
+            raise ValueError("value_initial must be finite")
+        values = np.full(n_states, float(initial_array), dtype=float)
+        value_initial_out = float(initial_array)
+    elif initial_array.ndim == 1:
+        if initial_array.size != n_states:
+            raise ValueError(
+                "value_initial must be a scalar or a sequence of length "
+                "n_states"
+            )
+        if not np.all(np.isfinite(initial_array)):
+            raise ValueError("value_initial must be finite")
+        values = initial_array.astype(float).copy()
+        value_initial_out = [float(v) for v in initial_array]
+    else:
+        raise ValueError(
+            "value_initial must be a scalar or a one-dimensional sequence"
+        )
+
+    try:
+        times = np.asarray(list(event_times), dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "event_times must be a sequence of finite numbers"
+        ) from exc
+    if times.ndim != 1:
+        raise ValueError("event_times must be a one-dimensional sequence")
+    if not np.all(np.isfinite(times)):
+        raise ValueError("event_times must be finite")
+    if np.any((times < 0.0) | (times >= duration)):
+        raise ValueError("event_times must lie in [0, duration)")
+
+    try:
+        reward_values = np.asarray(list(rewards), dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "rewards must be a sequence of finite numbers"
+        ) from exc
+    if reward_values.ndim != 1:
+        raise ValueError("rewards must be a one-dimensional sequence")
+    if not np.all(np.isfinite(reward_values)):
+        raise ValueError("rewards must be finite")
+    if reward_values.size != times.size:
+        raise ValueError("rewards must have the same length as event_times")
+
+    try:
+        state_list = list(states)
+    except TypeError as exc:
+        raise ValueError("states must be a sequence of integers") from exc
+    try:
+        next_list = list(next_states)
+    except TypeError as exc:
+        raise ValueError(
+            "next_states must be a sequence of integers or None"
+        ) from exc
+    if len(state_list) != times.size:
+        raise ValueError("states must have the same length as event_times")
+    if len(next_list) != times.size:
+        raise ValueError("next_states must have the same length as event_times")
+    parsed_states = []
+    parsed_next = []
+    for index, raw in enumerate(state_list):
+        if isinstance(raw, (bool, np.bool_)):
+            raise ValueError(
+                f"states[{index}] must be an integer in [0, {n_states})"
+            )
+        try:
+            idx = int(raw)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"states[{index}] must be an integer in [0, {n_states})"
+            ) from exc
+        if idx != raw or idx < 0 or idx >= n_states:
+            raise ValueError(
+                f"states[{index}] must be an integer in [0, {n_states})"
+            )
+        parsed_states.append(idx)
+    for index, raw in enumerate(next_list):
+        if raw is None:
+            parsed_next.append(None)
+            continue
+        if isinstance(raw, (bool, np.bool_)):
+            raise ValueError(
+                f"next_states[{index}] must be None or an integer in "
+                f"[0, {n_states})"
+            )
+        try:
+            idx = int(raw)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"next_states[{index}] must be None or an integer in "
+                f"[0, {n_states})"
+            ) from exc
+        if idx != raw or idx < 0 or idx >= n_states:
+            raise ValueError(
+                f"next_states[{index}] must be None or an integer in "
+                f"[0, {n_states})"
+            )
+        parsed_next.append(idx)
+
+    steps = np.clip(np.rint(times / dt).astype(int), 0, n_steps - 1)
+    n_events = times.size
+    deltas = np.zeros(n_events, dtype=float)
+    td_targets = np.zeros(n_events, dtype=float)
+    values_before = np.zeros(n_events, dtype=float)
+    values_after = np.zeros(n_events, dtype=float)
+    dopamine_deltas = np.zeros(n_steps, dtype=float)
+    for index in range(n_events):
+        s = parsed_states[index]
+        s_next = parsed_next[index]
+        values_before[index] = values[s]
+        bootstrap = 0.0 if s_next is None else float(gamma) * values[s_next]
+        target = float(reward_values[index]) + bootstrap
+        td_targets[index] = target
+        delta = target - values[s]
+        deltas[index] = delta
+        values[s] = values[s] + float(value_lr) * delta
+        values_after[index] = values[s]
+        dopamine_deltas[steps[index]] += delta
+
+    return {
+        "event_times": [float(t) for t in times],
+        "event_steps": [int(s) for s in steps],
+        "states": parsed_states,
+        "next_states": list(parsed_next),
+        "rewards": [float(r) for r in reward_values],
+        "deltas": [float(d) for d in deltas],
+        "td_targets": [float(t) for t in td_targets],
+        "values_before": [float(v) for v in values_before],
+        "values_after": [float(v) for v in values_after],
+        "value_table": [float(v) for v in values],
+        "dopamine_deltas": dopamine_deltas,
+        "n_states": n_states,
+        "duration": float(duration),
+        "dt": float(dt),
+        "gamma": float(gamma),
+        "value_lr": float(value_lr),
+        "value_initial": value_initial_out,
     }
