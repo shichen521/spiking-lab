@@ -1,0 +1,2052 @@
+{
+  "description": "Reward-modulated (three-factor) STDP driven by a tabular on-policy Expected SARSA(lambda) critic with accumulating state-action eligibility traces (Sutton & Barto 2018, 2nd ed., Section 12.7 backward view with the expectation-based target of Section 6.6). delta = reward + gamma * sum_a' pi(a'|next_state) * Q(next_state, a') - Q(state, action) (no bootstrap at a terminal next state); E(state, action) <- E + 1; Q <- Q + learning_rate * delta * E; then E <- gamma*lambda*E, or E <- 0 after a terminal next state.",
+  "reference": "Sutton & Barto (2018) Reinforcement Learning: An Introduction, 2nd ed., MIT Press, Section 12.7 'Sarsa(lambda)' backward view; Section 6.6 'Expected Sarsa'; Schultz, Dayan & Montague (1997); Fremaux & Gerstner (2016) three-factor reward-modulated STDP.",
+  "rule": "delta_k = reward_k + gamma * sum_a' pi(a'|next_state_k) * Q(next_state_k, a') - Q(state_k, action_k) (terminal next state contributes no bootstrap); E(state,a) <- E(state,a) + 1; Q <- Q + learning_rate*delta_k*E; if terminal next state: E <- 0 else E <- gamma*lambda*E; dopamine_deltas[step_k] += delta_k.",
+  "config": {
+    "n_exc": 80,
+    "n_inh": 20,
+    "p_connect": 0.1,
+    "i_bg": 1.2,
+    "duration": 150.0,
+    "dt": 0.1,
+    "seed": 0,
+    "a_plus": 0.01,
+    "a_minus": 0.0105,
+    "tau_plus": 20.0,
+    "tau_minus": 20.0,
+    "w_min": 0.0,
+    "w_max": 1.0
+  },
+  "reward_defaults": {
+    "dopamine_baseline": 0.0,
+    "dopamine_tau": 200.0,
+    "eligibility_tau": 1000.0
+  },
+  "triplet": {
+    "a3_plus": 0.0062,
+    "a3_minus": 0.00023
+  },
+  "hand_derivation": {
+    "gamma": 0.9,
+    "lamda": 0.9,
+    "learning_rate": 0.5,
+    "policy": [
+      [
+        1.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "result": {
+      "event_times": [
+        50.0,
+        100.0,
+        150.0,
+        200.0
+      ],
+      "event_steps": [
+        500,
+        1000,
+        1500,
+        2000
+      ],
+      "states": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "actions": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "next_states": [
+        1,
+        2,
+        3,
+        null
+      ],
+      "rewards": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "deltas": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "td_targets": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "expected_next_values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "q_values_before": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "q_values_after": [
+        0.0,
+        0.0,
+        0.0,
+        0.5
+      ],
+      "q_table": [
+        [
+          0.2657205000000001,
+          0.0
+        ],
+        [
+          0.32805000000000006,
+          0.0
+        ],
+        [
+          0.405,
+          0.0
+        ],
+        [
+          0.5,
+          0.0
+        ]
+      ],
+      "policy_table": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ],
+      "eligibility_table": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "gamma": 0.9,
+      "lamda": 0.9,
+      "learning_rate": 0.5,
+      "q_initial": 0.0
+    }
+  },
+  "lambda_zero_vs_expected_sarsa": {
+    "expected_sarsa_lambda": {
+      "event_times": [
+        10.0,
+        20.0,
+        30.0,
+        40.0
+      ],
+      "event_steps": [
+        100,
+        200,
+        300,
+        400
+      ],
+      "states": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "actions": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "next_states": [
+        1,
+        1,
+        0,
+        null
+      ],
+      "rewards": [
+        1.0,
+        0.0,
+        0.5,
+        -0.5
+      ],
+      "deltas": [
+        1.206,
+        -0.09399999999999997,
+        0.5253375,
+        -0.8
+      ],
+      "td_targets": [
+        1.306,
+        0.30600000000000005,
+        0.7253375,
+        -0.5
+      ],
+      "expected_next_values": [
+        0.34,
+        0.34,
+        0.250375,
+        0.0
+      ],
+      "q_values_before": [
+        0.1,
+        0.4,
+        0.2,
+        0.3
+      ],
+      "q_values_after": [
+        0.40149999999999997,
+        0.37650000000000006,
+        0.331334375,
+        0.09999999999999998
+      ],
+      "q_table": [
+        [
+          0.40149999999999997,
+          0.331334375
+        ],
+        [
+          0.09999999999999998,
+          0.37650000000000006
+        ]
+      ],
+      "policy_table": [
+        [
+          0.25,
+          0.75
+        ],
+        [
+          0.6,
+          0.4
+        ]
+      ],
+      "eligibility_table": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "gamma": 0.9,
+      "lamda": 0.0,
+      "learning_rate": 0.25,
+      "q_initial": [
+        [
+          0.1,
+          0.2
+        ],
+        [
+          0.3,
+          0.4
+        ]
+      ]
+    },
+    "expected_sarsa": {
+      "event_times": [
+        10.0,
+        20.0,
+        30.0,
+        40.0
+      ],
+      "event_steps": [
+        100,
+        200,
+        300,
+        400
+      ],
+      "states": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "actions": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "next_states": [
+        1,
+        1,
+        0,
+        null
+      ],
+      "rewards": [
+        1.0,
+        0.0,
+        0.5,
+        -0.5
+      ],
+      "deltas": [
+        1.206,
+        -0.09399999999999997,
+        0.5253375,
+        -0.8
+      ],
+      "td_targets": [
+        1.306,
+        0.30600000000000005,
+        0.7253375,
+        -0.5
+      ],
+      "expected_next_values": [
+        0.34,
+        0.34,
+        0.250375,
+        0.0
+      ],
+      "q_values_before": [
+        0.1,
+        0.4,
+        0.2,
+        0.3
+      ],
+      "q_values_after": [
+        0.40149999999999997,
+        0.37650000000000006,
+        0.331334375,
+        0.09999999999999998
+      ],
+      "q_table": [
+        [
+          0.40149999999999997,
+          0.331334375
+        ],
+        [
+          0.09999999999999998,
+          0.37650000000000006
+        ]
+      ],
+      "policy_table": [
+        [
+          0.25,
+          0.75
+        ],
+        [
+          0.6,
+          0.4
+        ]
+      ],
+      "eligibility_table": [],
+      "gamma": 0.9,
+      "lamda": null,
+      "learning_rate": 0.25,
+      "q_initial": [
+        [
+          0.1,
+          0.2
+        ],
+        [
+          0.3,
+          0.4
+        ]
+      ]
+    }
+  },
+  "gamma_zero": {
+    "0.0": {
+      "deltas": [
+        1.0,
+        0.0,
+        0.5,
+        -0.5
+      ],
+      "q_table": [
+        [
+          0.5,
+          0.25
+        ],
+        [
+          -0.25,
+          0.0
+        ]
+      ],
+      "matches_expected_sarsa": true
+    },
+    "0.5": {
+      "deltas": [
+        1.0,
+        0.0,
+        0.5,
+        -0.5
+      ],
+      "q_table": [
+        [
+          0.5,
+          0.25
+        ],
+        [
+          -0.25,
+          0.0
+        ]
+      ],
+      "matches_expected_sarsa": true
+    },
+    "0.9": {
+      "deltas": [
+        1.0,
+        0.0,
+        0.5,
+        -0.5
+      ],
+      "q_table": [
+        [
+          0.5,
+          0.25
+        ],
+        [
+          -0.25,
+          0.0
+        ]
+      ],
+      "matches_expected_sarsa": true
+    },
+    "1.0": {
+      "deltas": [
+        1.0,
+        0.0,
+        0.5,
+        -0.5
+      ],
+      "q_table": [
+        [
+          0.5,
+          0.25
+        ],
+        [
+          -0.25,
+          0.0
+        ]
+      ],
+      "matches_expected_sarsa": true
+    }
+  },
+  "one_hot_vs_sarsa_lambda": {
+    "expected_sarsa_lambda": {
+      "event_times": [
+        10.0,
+        20.0,
+        30.0,
+        40.0,
+        50.0,
+        60.0
+      ],
+      "event_steps": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600
+      ],
+      "states": [
+        0,
+        1,
+        2,
+        1,
+        0,
+        2
+      ],
+      "actions": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "next_states": [
+        1,
+        2,
+        2,
+        0,
+        2,
+        null
+      ],
+      "rewards": [
+        0.0,
+        0.0,
+        0.5,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "deltas": [
+        -0.01999999999999999,
+        -0.01999999999999999,
+        0.4800000000000001,
+        -0.0009075199999999811,
+        -0.01999999999999999,
+        0.8053560422399999
+      ],
+      "td_targets": [
+        0.08000000000000002,
+        0.08000000000000002,
+        0.5800000000000001,
+        0.09909248000000002,
+        0.08000000000000002,
+        1.0
+      ],
+      "expected_next_values": [
+        0.1,
+        0.1,
+        0.1,
+        0.12386560000000002,
+        0.1,
+        0.0
+      ],
+      "q_values_before": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.19464395776000004
+      ],
+      "q_values_after": [
+        0.096,
+        0.096,
+        0.19600000000000004,
+        0.099818496,
+        0.096,
+        0.384001847550804
+      ],
+      "q_table": [
+        [
+          0.13231104842263935,
+          0.18619987673087998,
+          0.1
+        ],
+        [
+          0.1480904269692928,
+          0.16484115789757023,
+          0.1
+        ],
+        [
+          0.1,
+          0.384001847550804,
+          0.1
+        ]
+      ],
+      "policy_table": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "eligibility_table": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "gamma": 0.8,
+      "lamda": 0.7,
+      "learning_rate": 0.2,
+      "q_initial": 0.1
+    },
+    "sarsa_lambda": {
+      "event_times": [
+        10.0,
+        20.0,
+        30.0,
+        40.0,
+        50.0,
+        60.0
+      ],
+      "event_steps": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600
+      ],
+      "states": [
+        0,
+        1,
+        2,
+        1,
+        0,
+        2
+      ],
+      "actions": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "next_states": [
+        1,
+        2,
+        2,
+        0,
+        2,
+        null
+      ],
+      "rewards": [
+        0.0,
+        0.0,
+        0.5,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "deltas": [
+        -0.01999999999999999,
+        -0.01999999999999999,
+        0.4800000000000001,
+        -0.0009075199999999811,
+        -0.01999999999999999,
+        0.8053560422399999
+      ],
+      "td_targets": [
+        0.08000000000000002,
+        0.08000000000000002,
+        0.5800000000000001,
+        0.09909248000000002,
+        0.08000000000000002,
+        1.0
+      ],
+      "expected_next_values": [],
+      "q_values_before": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.19464395776000004
+      ],
+      "q_values_after": [
+        0.096,
+        0.096,
+        0.19600000000000004,
+        0.099818496,
+        0.096,
+        0.384001847550804
+      ],
+      "q_table": [
+        [
+          0.13231104842263935,
+          0.18619987673087998,
+          0.1
+        ],
+        [
+          0.1480904269692928,
+          0.16484115789757023,
+          0.1
+        ],
+        [
+          0.1,
+          0.384001847550804,
+          0.1
+        ]
+      ],
+      "policy_table": [],
+      "eligibility_table": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "gamma": 0.8,
+      "lamda": 0.7,
+      "learning_rate": 0.2,
+      "q_initial": 0.1
+    }
+  },
+  "greedy_lambda_zero_vs_q_learning": {
+    "expected_sarsa_lambda": {
+      "event_times": [
+        10.0,
+        20.0,
+        30.0,
+        40.0,
+        50.0
+      ],
+      "event_steps": [
+        100,
+        200,
+        300,
+        400,
+        500
+      ],
+      "states": [
+        0,
+        1,
+        2,
+        0,
+        2
+      ],
+      "actions": [
+        0,
+        1,
+        0,
+        1,
+        2
+      ],
+      "next_states": [
+        1,
+        2,
+        1,
+        2,
+        null
+      ],
+      "rewards": [
+        0.0,
+        0.0,
+        0.5,
+        0.0,
+        1.0
+      ],
+      "deltas": [
+        -0.02999999999999997,
+        -0.02999999999999997,
+        0.47000000000000003,
+        0.05460000000000004,
+        0.7
+      ],
+      "td_targets": [
+        0.27,
+        0.27,
+        0.77,
+        0.3546,
+        1.0
+      ],
+      "expected_next_values": [
+        0.3,
+        0.3,
+        0.3,
+        0.394,
+        0.0
+      ],
+      "q_values_before": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3
+      ],
+      "q_values_after": [
+        0.294,
+        0.294,
+        0.394,
+        0.31092,
+        0.43999999999999995
+      ],
+      "q_table": [
+        [
+          0.294,
+          0.31092,
+          0.3
+        ],
+        [
+          0.3,
+          0.294,
+          0.3
+        ],
+        [
+          0.394,
+          0.3,
+          0.43999999999999995
+        ]
+      ],
+      "policy_table": [
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "eligibility_table": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "gamma": 0.9,
+      "lamda": 0.0,
+      "learning_rate": 0.2,
+      "q_initial": 0.3
+    },
+    "q_learning": {
+      "event_times": [
+        10.0,
+        20.0,
+        30.0,
+        40.0,
+        50.0
+      ],
+      "event_steps": [
+        100,
+        200,
+        300,
+        400,
+        500
+      ],
+      "states": [
+        0,
+        1,
+        2,
+        0,
+        2
+      ],
+      "actions": [
+        0,
+        1,
+        0,
+        1,
+        2
+      ],
+      "next_states": [
+        1,
+        2,
+        1,
+        2,
+        null
+      ],
+      "rewards": [
+        0.0,
+        0.0,
+        0.5,
+        0.0,
+        1.0
+      ],
+      "deltas": [
+        -0.02999999999999997,
+        -0.02999999999999997,
+        0.47000000000000003,
+        0.05460000000000004,
+        0.7
+      ],
+      "td_targets": [
+        0.27,
+        0.27,
+        0.77,
+        0.3546,
+        1.0
+      ],
+      "expected_next_values": [],
+      "q_values_before": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3
+      ],
+      "q_values_after": [
+        0.294,
+        0.294,
+        0.394,
+        0.31092,
+        0.43999999999999995
+      ],
+      "q_table": [
+        [
+          0.294,
+          0.31092,
+          0.3
+        ],
+        [
+          0.3,
+          0.294,
+          0.3
+        ],
+        [
+          0.394,
+          0.3,
+          0.43999999999999995
+        ]
+      ],
+      "policy_table": [],
+      "eligibility_table": [],
+      "gamma": 0.9,
+      "lamda": null,
+      "learning_rate": 0.2,
+      "q_initial": 0.3
+    }
+  },
+  "uniform_policy": {
+    "event_times": [
+      10.0
+    ],
+    "event_steps": [
+      100
+    ],
+    "states": [
+      0
+    ],
+    "actions": [
+      1
+    ],
+    "next_states": [
+      1
+    ],
+    "rewards": [
+      0.5
+    ],
+    "deltas": [
+      2.0999999999999996
+    ],
+    "td_targets": [
+      4.1
+    ],
+    "expected_next_values": [
+      4.0
+    ],
+    "q_values_before": [
+      2.0
+    ],
+    "q_values_after": [
+      2.21
+    ],
+    "q_table": [
+      [
+        1.0,
+        2.21
+      ],
+      [
+        3.0,
+        5.0
+      ]
+    ],
+    "policy_table": [
+      [
+        0.5,
+        0.5
+      ],
+      [
+        0.5,
+        0.5
+      ]
+    ],
+    "eligibility_table": [
+      [
+        0.0,
+        0.81
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "gamma": 0.9,
+    "lamda": 0.9,
+    "learning_rate": 0.1,
+    "q_initial": [
+      [
+        1.0,
+        2.0
+      ],
+      [
+        3.0,
+        5.0
+      ]
+    ]
+  },
+  "chain": {
+    "episodes": 300,
+    "gamma": 0.9,
+    "convergence": {
+      "0.0": {
+        "episodes": 300,
+        "gamma": 0.9,
+        "lamda": 0.0,
+        "learning_rate": 0.5,
+        "final_q_table": [
+          [
+            0.7289999999999999,
+            0.0
+          ],
+          [
+            0.8099999999999998,
+            0.0
+          ],
+          [
+            0.8999999999999999,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "q0": 0.7289999999999999,
+        "deltas": [
+          0.0,
+          1.1102230246251565e-16,
+          1.1102230246251565e-16,
+          0.0
+        ],
+        "converged_to_discounted_returns": true,
+        "true_chain": [
+          0.729,
+          0.81,
+          0.9,
+          1.0
+        ]
+      },
+      "0.5": {
+        "episodes": 300,
+        "gamma": 0.9,
+        "lamda": 0.5,
+        "learning_rate": 0.5,
+        "final_q_table": [
+          [
+            0.7289999999999999,
+            0.0
+          ],
+          [
+            0.8099999999999998,
+            0.0
+          ],
+          [
+            0.8999999999999999,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "q0": 0.7289999999999999,
+        "deltas": [
+          0.0,
+          1.1102230246251565e-16,
+          1.1102230246251565e-16,
+          0.0
+        ],
+        "converged_to_discounted_returns": true,
+        "true_chain": [
+          0.729,
+          0.81,
+          0.9,
+          1.0
+        ]
+      },
+      "0.9": {
+        "episodes": 300,
+        "gamma": 0.9,
+        "lamda": 0.9,
+        "learning_rate": 0.5,
+        "final_q_table": [
+          [
+            0.7289999999999999,
+            0.0
+          ],
+          [
+            0.8099999999999998,
+            0.0
+          ],
+          [
+            0.8999999999999999,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "q0": 0.7289999999999999,
+        "deltas": [
+          0.0,
+          1.1102230246251565e-16,
+          1.1102230246251565e-16,
+          0.0
+        ],
+        "converged_to_discounted_returns": true,
+        "true_chain": [
+          0.729,
+          0.81,
+          0.9,
+          1.0
+        ]
+      },
+      "1.0": {
+        "episodes": 300,
+        "gamma": 0.9,
+        "lamda": 1.0,
+        "learning_rate": 0.5,
+        "final_q_table": [
+          [
+            0.7290000000000001,
+            0.0
+          ],
+          [
+            0.81,
+            0.0
+          ],
+          [
+            0.8999999999999999,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "q0": 0.7290000000000001,
+        "deltas": [
+          0.0,
+          -1.1102230246251565e-16,
+          1.1102230246251565e-16,
+          0.0
+        ],
+        "converged_to_discounted_returns": true,
+        "true_chain": [
+          0.729,
+          0.81,
+          0.9,
+          1.0
+        ]
+      }
+    },
+    "gamma_sweep": {
+      "0.0": {
+        "episodes": 200,
+        "gamma": 0.0,
+        "lamda": 0.9,
+        "learning_rate": 0.5,
+        "final_q_table": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "q0": 0.0,
+        "deltas": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "expected_q0": 0.0,
+        "ok": true
+      },
+      "0.5": {
+        "episodes": 200,
+        "gamma": 0.5,
+        "lamda": 0.9,
+        "learning_rate": 0.5,
+        "final_q_table": [
+          [
+            0.125,
+            0.0
+          ],
+          [
+            0.25,
+            0.0
+          ],
+          [
+            0.5,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "q0": 0.125,
+        "deltas": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "expected_q0": 0.125,
+        "ok": true
+      },
+      "0.9": {
+        "episodes": 200,
+        "gamma": 0.9,
+        "lamda": 0.9,
+        "learning_rate": 0.5,
+        "final_q_table": [
+          [
+            0.7289999999999999,
+            0.0
+          ],
+          [
+            0.8099999999999998,
+            0.0
+          ],
+          [
+            0.8999999999999999,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "q0": 0.7289999999999999,
+        "deltas": [
+          0.0,
+          1.1102230246251565e-16,
+          1.1102230246251565e-16,
+          0.0
+        ],
+        "expected_q0": 0.7290000000000001,
+        "ok": true
+      },
+      "1.0": {
+        "episodes": 200,
+        "gamma": 1.0,
+        "lamda": 0.9,
+        "learning_rate": 0.5,
+        "final_q_table": [
+          [
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "q0": 1.0,
+        "deltas": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "expected_q0": 1.0,
+        "ok": true
+      }
+    }
+  },
+  "lambda_sweep": {
+    "0.0": {
+      "q": {
+        "event_times": [
+          50.0
+        ],
+        "event_steps": [
+          500
+        ],
+        "states": [
+          0
+        ],
+        "actions": [
+          1
+        ],
+        "next_states": [
+          1
+        ],
+        "rewards": [
+          0.0
+        ],
+        "deltas": [
+          0.0
+        ],
+        "td_targets": [
+          0.0
+        ],
+        "expected_next_values": [
+          0.0
+        ],
+        "q_values_before": [
+          0.0
+        ],
+        "q_values_after": [
+          0.0
+        ],
+        "q_table": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "policy_table": [
+          [
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5
+          ]
+        ],
+        "eligibility_table": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "gamma": 0.9,
+        "lamda": 0.0,
+        "learning_rate": 0.0,
+        "q_initial": 0.0
+      },
+      "expected_eligibility": 0.0,
+      "ok": true
+    },
+    "0.5": {
+      "q": {
+        "event_times": [
+          50.0
+        ],
+        "event_steps": [
+          500
+        ],
+        "states": [
+          0
+        ],
+        "actions": [
+          1
+        ],
+        "next_states": [
+          1
+        ],
+        "rewards": [
+          0.0
+        ],
+        "deltas": [
+          0.0
+        ],
+        "td_targets": [
+          0.0
+        ],
+        "expected_next_values": [
+          0.0
+        ],
+        "q_values_before": [
+          0.0
+        ],
+        "q_values_after": [
+          0.0
+        ],
+        "q_table": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "policy_table": [
+          [
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5
+          ]
+        ],
+        "eligibility_table": [
+          [
+            0.0,
+            0.45
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "gamma": 0.9,
+        "lamda": 0.5,
+        "learning_rate": 0.0,
+        "q_initial": 0.0
+      },
+      "expected_eligibility": 0.45,
+      "ok": true
+    },
+    "0.9": {
+      "q": {
+        "event_times": [
+          50.0
+        ],
+        "event_steps": [
+          500
+        ],
+        "states": [
+          0
+        ],
+        "actions": [
+          1
+        ],
+        "next_states": [
+          1
+        ],
+        "rewards": [
+          0.0
+        ],
+        "deltas": [
+          0.0
+        ],
+        "td_targets": [
+          0.0
+        ],
+        "expected_next_values": [
+          0.0
+        ],
+        "q_values_before": [
+          0.0
+        ],
+        "q_values_after": [
+          0.0
+        ],
+        "q_table": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "policy_table": [
+          [
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5
+          ]
+        ],
+        "eligibility_table": [
+          [
+            0.0,
+            0.81
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "gamma": 0.9,
+        "lamda": 0.9,
+        "learning_rate": 0.0,
+        "q_initial": 0.0
+      },
+      "expected_eligibility": 0.81,
+      "ok": true
+    },
+    "1.0": {
+      "q": {
+        "event_times": [
+          50.0
+        ],
+        "event_steps": [
+          500
+        ],
+        "states": [
+          0
+        ],
+        "actions": [
+          1
+        ],
+        "next_states": [
+          1
+        ],
+        "rewards": [
+          0.0
+        ],
+        "deltas": [
+          0.0
+        ],
+        "td_targets": [
+          0.0
+        ],
+        "expected_next_values": [
+          0.0
+        ],
+        "q_values_before": [
+          0.0
+        ],
+        "q_values_after": [
+          0.0
+        ],
+        "q_table": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "policy_table": [
+          [
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5
+          ]
+        ],
+        "eligibility_table": [
+          [
+            0.0,
+            0.9
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "gamma": 0.9,
+        "lamda": 1.0,
+        "learning_rate": 0.0,
+        "q_initial": 0.0
+      },
+      "expected_eligibility": 0.9,
+      "ok": true
+    }
+  },
+  "terminal_reset": {
+    "result": {
+      "event_times": [
+        10.0,
+        20.0,
+        30.0
+      ],
+      "event_steps": [
+        100,
+        200,
+        300
+      ],
+      "states": [
+        0,
+        1,
+        0
+      ],
+      "actions": [
+        0,
+        1,
+        1
+      ],
+      "next_states": [
+        1,
+        null,
+        1
+      ],
+      "rewards": [
+        0.0,
+        0.5,
+        0.0
+      ],
+      "deltas": [
+        0.0,
+        0.5,
+        0.0125
+      ],
+      "td_targets": [
+        0.0,
+        0.5,
+        0.0125
+      ],
+      "expected_next_values": [
+        0.0,
+        0.0,
+        0.025
+      ],
+      "q_values_before": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "q_values_after": [
+        0.0,
+        0.05,
+        0.0012500000000000002
+      ],
+      "q_table": [
+        [
+          0.0125,
+          0.0012500000000000002
+        ],
+        [
+          0.0,
+          0.05
+        ]
+      ],
+      "policy_table": [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          0.5
+        ]
+      ],
+      "eligibility_table": [
+        [
+          0.0,
+          0.25
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "gamma": 0.5,
+      "lamda": 0.5,
+      "learning_rate": 0.1,
+      "q_initial": 0.0
+    },
+    "ok": true
+  },
+  "revisit": {
+    "result": {
+      "event_times": [
+        10.0,
+        20.0,
+        30.0
+      ],
+      "event_steps": [
+        100,
+        200,
+        300
+      ],
+      "states": [
+        0,
+        0,
+        0
+      ],
+      "actions": [
+        0,
+        0,
+        0
+      ],
+      "next_states": [
+        1,
+        1,
+        null
+      ],
+      "rewards": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "deltas": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "td_targets": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "expected_next_values": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "q_values_before": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "q_values_after": [
+        0.0,
+        0.0,
+        0.15600000000000003
+      ],
+      "q_table": [
+        [
+          0.15600000000000003
+        ],
+        [
+          0.0
+        ]
+      ],
+      "policy_table": [
+        [
+          1.0
+        ],
+        [
+          1.0
+        ]
+      ],
+      "eligibility_table": [
+        [
+          0.0
+        ],
+        [
+          0.0
+        ]
+      ],
+      "gamma": 0.8,
+      "lamda": 0.5,
+      "learning_rate": 0.1,
+      "q_initial": 0.0
+    },
+    "ok": true
+  },
+  "single_reward_sweep": {
+    "0.0": {
+      "deltas": [
+        0.0
+      ],
+      "metrics": {
+        "weight_updates": 0,
+        "spikes": 285,
+        "ee_mean_abs_delta": 0.0,
+        "ee_max_abs_delta": 0.0,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    },
+    "0.005": {
+      "deltas": [
+        0.005
+      ],
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 285,
+        "ee_mean_abs_delta": 0.0017928569978166008,
+        "ee_max_abs_delta": 0.0036975658942469958,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    },
+    "0.01": {
+      "deltas": [
+        0.01
+      ],
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 285,
+        "ee_mean_abs_delta": 0.003587643796265024,
+        "ee_max_abs_delta": 0.007395131788494214,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    },
+    "0.02": {
+      "deltas": [
+        0.02
+      ],
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 285,
+        "ee_mean_abs_delta": 0.007175303869829543,
+        "ee_max_abs_delta": 0.014790263576988302,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    },
+    "0.04": {
+      "deltas": [
+        0.04
+      ],
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 285,
+        "ee_mean_abs_delta": 0.014339885449702914,
+        "ee_max_abs_delta": 0.029661249837760528,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    }
+  },
+  "multi_event_lr_sweep": {
+    "0.0": {
+      "deltas": [
+        0.02,
+        -0.01
+      ],
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 285,
+        "ee_mean_abs_delta": 0.003696220034087867,
+        "ee_max_abs_delta": 0.007729175262356225,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      },
+      "matches_expected": true
+    },
+    "0.25": {
+      "deltas": [
+        0.02,
+        -0.015
+      ],
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 285,
+        "ee_mean_abs_delta": 0.0019756027877880188,
+        "ee_max_abs_delta": 0.0041986311050402625,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      },
+      "matches_expected": true
+    },
+    "0.5": {
+      "deltas": [
+        0.02,
+        -0.02
+      ],
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 285,
+        "ee_mean_abs_delta": 0.0004780318911491696,
+        "ee_max_abs_delta": 0.0029223079238823446,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      },
+      "matches_expected": true
+    },
+    "1.0": {
+      "deltas": [
+        0.02,
+        -0.03
+      ],
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 285,
+        "ee_mean_abs_delta": 0.0033414322168678593,
+        "ee_max_abs_delta": 0.006650952200953866,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      },
+      "matches_expected": true
+    }
+  },
+  "single_event_vs_explicit_times": {
+    "weight_updates_deltas": 830,
+    "weight_updates_times": 830,
+    "ok": true
+  },
+  "negative_delta_mirror": {
+    "positive_updates": 830,
+    "negative_updates": 830,
+    "positive_delta": 0.002,
+    "negative_delta": -0.002,
+    "sum_allclose_zero": true,
+    "ok": true
+  },
+  "dense_csr": {
+    "weight_updates_dense": 830,
+    "weight_updates_csr": 830,
+    "weights_allclose": true,
+    "spike_neurons_equal": true
+  },
+  "wrapper_matches_core": {
+    "weight_updates": 879,
+    "matches_core": true
+  },
+  "triplet_expected_sarsa_lambda": {
+    "weight_updates_dense": 830,
+    "weight_updates_csr": 830,
+    "weights_allclose": true,
+    "spikes": 285
+  },
+  "csr_structure_ok": true,
+  "sparse_wrapper_deltas": {
+    "is_csr": true,
+    "weight_updates": 813,
+    "ok": true
+  },
+  "conductance_stdp": {
+    "positive_weight_updates": 795,
+    "zero_weight_updates": 0,
+    "ok": true
+  },
+  "continuation": {
+    "combined_q_table": [
+      [
+        0.655
+      ],
+      [
+        0.5
+      ]
+    ],
+    "continued_q_table": [
+      [
+        0.655
+      ],
+      [
+        0.5
+      ]
+    ],
+    "ok": true
+  },
+  "checks": {
+    "esl_hand_derivation": true,
+    "esl_lamda_zero_matches_expected_sarsa": true,
+    "esl_gamma_zero_ignores_traces": true,
+    "esl_one_hot_policy_matches_sarsa_lambda": true,
+    "esl_greedy_lamda_zero_matches_q_learning": true,
+    "esl_uniform_policy_mean_next_value": true,
+    "esl_chain_converges_for_lamda_sweep": true,
+    "esl_gamma_sweep_discounts_return": true,
+    "esl_trace_decay_equals_gamma_lamda": true,
+    "esl_terminal_resets_all_traces": true,
+    "esl_traces_accumulate_on_revisit": true,
+    "esl_single_sweep_reward_feedback_changes_spiking": true,
+    "esl_single_sweep_zero_reward_blocks_plasticity": true,
+    "esl_single_sweep_deltas_match_rewards": true,
+    "esl_single_event_matches_explicit_release_times": true,
+    "esl_negative_delta_mirrors_positive": true,
+    "esl_zero_delta_gates_all_plasticity": true,
+    "esl_multi_event_lr_sweep_tracks_expected": true,
+    "esl_dense_csr_core_equivalent": true,
+    "esl_wrapper_matches_core": true,
+    "esl_triplet_dense_csr_equivalent": true,
+    "esl_csr_structure_preserved": true,
+    "esl_sparse_wrapper_accepts_deltas": true,
+    "esl_conductance_stdp_accepts_deltas": true,
+    "esl_continuation_matches_single_call": true,
+    "esl_all_metrics_finite": true
+  }
+}
