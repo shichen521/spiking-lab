@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>spiking-lab 收益曲线（2027-01-02）</title>
+<style>
+  :root { color-scheme: light; }
+  body { font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; margin: 0; background: #f6f7fb; color: #1c2333; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 40px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .sub { color: #5a6475; font-size: 13px; margin-bottom: 18px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+  .chip { background: #fff; border: 1px solid #dfe4ee; border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+  .chip b { color: #1f5fbf; }
+  .card { background: #fff; border: 1px solid #dfe4ee; border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(20,30,60,.04); }
+  h2 { font-size: 15px; margin: 0 0 10px; color: #1f2b45; }
+  .note { font-size: 12.5px; color: #5a6475; line-height: 1.7; }
+  .verdict { border-left: 4px solid #d97706; background: #fff9ee; border-radius: 8px; padding: 12px 14px; font-size: 14px; line-height: 1.7; }
+  .verdict b { color: #b45309; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border-bottom: 1px solid #e8ebf2; padding: 6px 8px; text-align: left; }
+  th { color: #5a6475; font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  svg { display: block; width: 100%; height: auto; }
+  .legend { font-size: 12px; color: #5a6475; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>spiking-lab 项目收益曲线</h1>
+  <div class="sub">Reward-modulated STDP × 表格 RL 信号系列 · Round 26–44 · 2027-01-02 · 证据等级 B（文档评审）</div>
+  <div class="chips">
+    <span class="chip">数据点 <b>19</b></span>
+    <span class="chip">最近两相邻 Δ <b>0.0</b></span>
+    <span class="chip">平台值 <b>2.0 / 10</b></span>
+    <span class="chip">判定 <b>平台期 → 收束交付</b></span>
+    <span class="chip">测试 <b>2242 passed</b></span>
+  </div>
+
+  <div class="card">
+    <h2>有效收益曲线</h2>
+    <svg viewBox="0 0 880 300" role="img" aria-label="有效收益随轮次变化曲线">
+      <rect x="0" y="0" width="880" height="300" fill="#ffffff"/>
+      <!-- y grid 0..10 -->
+      <g stroke="#e8ebf2" stroke-width="1">
+        <line x1="70" y1="250" x2="840" y2="250"/>
+        <line x1="70" y1="202" x2="840" y2="202"/>
+        <line x1="70" y1="154" x2="840" y2="154"/>
+        <line x1="70" y1="106" x2="840" y2="106"/>
+        <line x1="70" y1="58" x2="840" y2="58"/>
+        <line x1="70" y1="10" x2="840" y2="10"/>
+      </g>
+      <!-- plateau band 2.0 ± tolerance 0.2 -->
+      <rect x="70" y="197.2" width="770" height="9.6" fill="#fef3c7" opacity="0.9"/>
+      <g font-size="11" fill="#5a6475">
+        <text x="58" y="254">0</text>
+        <text x="58" y="206">2</text>
+        <text x="58" y="158">4</text>
+        <text x="58" y="110">6</text>
+        <text x="58" y="62">8</text>
+        <text x="52" y="14">10</text>
+        <text x="70" y="282">Round 26</text>
+        <text x="360" y="282">Round 34</text>
+        <text x="640" y="282">Round 42</text>
+        <text x="770" y="282">Round 44</text>
+        <text x="14" y="140" transform="rotate(-90 14 140)">有效收益（0–10）</text>
+      </g>
+      <!-- line: R26 1.8 -> y=254.4 ; R27-44 2.0 -> y=250 (scale 48px per unit, y0=250) -->
+      <polyline fill="none" stroke="#1f5fbf" stroke-width="2.5"
+        points="70,206.8 112.8,202 155.6,202 198.3,202 241.1,202 283.9,202 326.7,202 369.4,202 412.2,202 455,202 497.8,202 540.6,202 583.3,202 626.1,202 668.9,202 711.7,202 754.4,202 797.2,202 840,202"/>
+      <g fill="#1f5fbf">
+        <circle cx="70" cy="206.8" r="3.5"/>
+        <circle cx="840" cy="202" r="3.5"/>
+        <circle cx="668.9" cy="202" r="3.5"/>
+        <circle cx="711.7" cy="202" r="3.5"/>
+        <circle cx="754.4" cy="202" r="3.5"/>
+        <circle cx="797.2" cy="202" r="3.5"/>
+      </g>
+      <text x="440" y="188" font-size="11.5" fill="#b45309">平台期：R27–R44 连续 17 个 Δ=0.0（2.0 锚点，demo 级，未闭环）</text>
+    </svg>
+    <div class="legend">纵轴 = spiking-lab 北极星有效收益 = 脉冲网络借助三因子可塑性完成闭环学习任务的成熟度（0–10）。横轴 = 投入轮次（Round 26–44，2027-01-02 完成）。R26=1.8，R27–R44=2.0；最近两个相邻评估点（R43→R44、R42→R43）Δ=0.0。</div>
+  </div>
+
+  <div class="card">
+    <div class="verdict"><b>平台期判定</b>：19 个数据点（≥3）；最近两个相邻评估点 Δ=0.0（≤0.2 容忍）；R27→R28 起曲线走平在 2.0 → 按用户统一口径<b>已到平台期，适合停下来交付</b>。下一步若继续须换套 / 改判据（纵轴改为脉冲网络闭环任务成功率 / 回报，进入 4–6 锚点）。</div>
+  </div>
+
+  <div class="card">
+    <h2>评分锚点</h2>
+    <table>
+      <tr><th>分数区间</th><th>锚点含义</th></tr>
+      <tr><td>0–2</td><td>仅表格 RL 信号函数 + 单元测试 + 固定/脚本化多巴胺序列下的 STDP 权重变化 demo，未接入脉冲网络闭环任务</td></tr>
+      <tr><td>2–4</td><td>信号驱动既有 STDP 权重变化（demo 级），有可复现证据、回归与发布验收；仍未闭环</td></tr>
+      <tr><td>4–6</td><td>信号接入脉冲网络自身闭环学习任务（bandit / chain 由网络试错），有学习曲线 / 成功率</td></tr>
+      <tr><td>6–8</td><td>多种子统计（标准误 / 95% CI）+ 与基线 / 文献对照 + 消融</td></tr>
+      <tr><td>8–10</td><td>可复现实验或论文级结论</td></tr>
+    </table>
+    <p class="note">依据：推进日志 Round 26–44 与 CHANGELOG（证据等级 B）。每轮 demo 为固定 / 脚本化多巴胺序列下的 STDP 权重与发放统计（R44：23/23 checks true），无一轮报告脉冲网络闭环任务学习曲线；未重新运行全部历史 demo。</p>
+  </div>
+
+  <div class="card">
+    <h2>平台期交付现状（截至 Round 44）</h2>
+    <table>
+      <tr><th>项</th><th>数字 / 路径</th></tr>
+      <tr><td>测试</td><td>全量 verify：2242 passed, 10 warnings in 26.05s，SPIKING_LAB_VERIFY: PASS</td></tr>
+      <tr><td>发布验收</td><td>verify_release.py --outdir tmp/r44-release-verify-1 PASS；wheel 44,228 B / sdist 914,076 B / sdist pytest 2242 passed in 27.00s</td></tr>
+      <tr><td>代码</td><td>src/spiking_lab/reward.py：Round 26–44 的 19 个表格 RPE 信号函数 + 电流型/电导型三因子 STDP 通路</td></tr>
+      <tr><td>文档</td><td>README / CHANGELOG / docs/model-card.md / docs/portfolio-1page.md → 2242 tests；版本 0.1.0</td></tr>
+      <tr><td>Git</td><td>本地 commit 9678255（Round 44）；未 push（本地与 origin/main 历史无关，需用户决策）</td></tr>
+    </table>
+  </div>
+</div>
+</body>
+</html>
