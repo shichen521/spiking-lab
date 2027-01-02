@@ -1,0 +1,1499 @@
+{
+  "description": "Reward-modulated (three-factor) STDP driven by a tabular on-policy n-step SARSA critic. Events carry a state, a taken action, a reward, an optional next state and the next taken action; target_k = sum_{i=0..n-1} gamma^i * reward_{k+i} + gamma^n * Q(next_state_{k+n-1}, next_action_{k+n-1}) when the window is not truncated, delta_k = target_k - Q(state_k, action_k), updates the visited state-action value and gates the eligibility trace through the standard dopamine kernel (default baseline 0). A terminal next state truncates the window; an event list that ends first bootstraps with the accumulated discount. With n_step=1 the rule is exactly sarsa_rpe; with gamma=0 the target is the immediate reward regardless of the window length.",
+  "reference": "Sutton & Barto (2018) Reinforcement Learning: An Introduction, 2nd ed., MIT Press, Section 7.1 (n-step return) and Section 7.3 (n-step Sarsa); Rummery & Niranjan (1994); Schultz, Dayan & Montague (1997); Fremaux & Gerstner (2016) three-factor reward-modulated STDP.",
+  "rule": "target_k = sum_{i=0..n-1} gamma^i reward_{k+i} + gamma^n Q(next_state_{k+n-1}, next_action_{k+n-1}); delta_k = target_k - Q(state_k, action_k); Q(state_k, action_k) <- Q(state_k, action_k) + learning_rate * delta_k; dopamine_deltas[step_k] += delta_k.",
+  "config": {
+    "n_exc": 80,
+    "n_inh": 20,
+    "p_connect": 0.1,
+    "i_bg": 1.2,
+    "duration": 300.0,
+    "dt": 0.1,
+    "seed": 0,
+    "a_plus": 0.01,
+    "a_minus": 0.0105,
+    "tau_plus": 20.0,
+    "tau_minus": 20.0,
+    "w_min": 0.0,
+    "w_max": 1.0
+  },
+  "reward_defaults": {
+    "dopamine_baseline": 0.0,
+    "dopamine_tau": 200.0,
+    "eligibility_tau": 1000.0
+  },
+  "triplet": {
+    "a3_plus": 0.0062,
+    "a3_minus": 0.00023
+  },
+  "hand_derivation": {
+    "n_step": 2,
+    "gamma": 0.9,
+    "learning_rate": 0.5,
+    "result": {
+      "event_times": [
+        30.0,
+        50.0,
+        70.0
+      ],
+      "event_steps": [
+        300,
+        500,
+        700
+      ],
+      "states": [
+        0,
+        1,
+        2
+      ],
+      "actions": [
+        0,
+        0,
+        0
+      ],
+      "next_states": [
+        1,
+        2,
+        null
+      ],
+      "next_actions": [
+        0,
+        0,
+        null
+      ],
+      "rewards": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "deltas": [
+        2.8,
+        4.7,
+        3.0
+      ],
+      "td_targets": [
+        2.8,
+        4.7,
+        3.0
+      ],
+      "q_values_before": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "q_values_after": [
+        1.4,
+        2.35,
+        1.5
+      ],
+      "q_table": [
+        [
+          1.4,
+          0.0
+        ],
+        [
+          2.35,
+          0.0
+        ],
+        [
+          1.5,
+          0.0
+        ]
+      ],
+      "n_step": 2,
+      "gamma": 0.9,
+      "learning_rate": 0.5,
+      "q_initial": 0.0
+    }
+  },
+  "n_step_one_vs_sarsa": {
+    "deltas_equal": true,
+    "q_table_equal": true,
+    "targets_equal": true,
+    "extra_keys": [
+      "n_step"
+    ]
+  },
+  "chain": {
+    "gamma": 0.9,
+    "learning_rate": 0.5,
+    "episodes": 300,
+    "actions": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "next_actions": [
+      0,
+      0,
+      0,
+      null
+    ],
+    "convergence": {
+      "1": {
+        "checkpoints": {
+          "1": {
+            "q_table": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.5,
+                0.0
+              ]
+            ],
+            "deltas": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "10": {
+            "q_table": [
+              [
+                0.0,
+                0.603703125
+              ],
+              [
+                0.765703125,
+                0.0
+              ],
+              [
+                0.89033203125,
+                0.0
+              ],
+              [
+                0.9990234375,
+                0.0
+              ]
+            ],
+            "deltas": [
+              0.11960156250000009,
+              0.05695312499999994,
+              0.015820312500000044,
+              0.001953125
+            ]
+          },
+          "50": {
+            "q_table": [
+              [
+                0.0,
+                0.7289999999864832
+              ],
+              [
+                0.8099999999990821,
+                0.0
+              ],
+              [
+                0.8999999999999593,
+                0.0
+              ],
+              [
+                0.9999999999999991,
+                0.0
+              ]
+            ],
+            "deltas": [
+              2.385847075458969e-11,
+              1.692090911831201e-12,
+              7.838174553853605e-14,
+              1.7763568394002505e-15
+            ]
+          },
+          "300": {
+            "q_table": [
+              [
+                0.0,
+                0.7289999999999999
+              ],
+              [
+                0.8099999999999998,
+                0.0
+              ],
+              [
+                0.8999999999999999,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ]
+            ],
+            "deltas": [
+              0.0,
+              1.1102230246251565e-16,
+              1.1102230246251565e-16,
+              0.0
+            ]
+          }
+        },
+        "optimal_action_values": [
+          0.729,
+          0.81,
+          0.9,
+          1.0
+        ],
+        "greedy_policy": [
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "2": {
+        "checkpoints": {
+          "1": {
+            "q_table": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.45,
+                0.0
+              ],
+              [
+                0.5,
+                0.0
+              ]
+            ],
+            "deltas": [
+              0.0,
+              0.0,
+              0.9,
+              1.0
+            ]
+          },
+          "10": {
+            "q_table": [
+              [
+                0.0,
+                0.7211689453125001
+              ],
+              [
+                0.801298828125,
+                0.0
+              ],
+              [
+                0.89912109375,
+                0.0
+              ],
+              [
+                0.9990234375,
+                0.0
+              ]
+            ],
+            "deltas": [
+              0.012814453124999958,
+              0.01423828125000004,
+              0.0017578125000000666,
+              0.001953125
+            ]
+          },
+          "50": {
+            "q_table": [
+              [
+                0.0,
+                0.728999999999967
+              ],
+              [
+                0.8099999999999634,
+                0.0
+              ],
+              [
+                0.8999999999999992,
+                0.0
+              ],
+              [
+                0.9999999999999991,
+                0.0
+              ]
+            ],
+            "deltas": [
+              6.350475700855895e-14,
+              7.049916206369744e-14,
+              1.6653345369377348e-15,
+              1.7763568394002505e-15
+            ]
+          },
+          "300": {
+            "q_table": [
+              [
+                0.0,
+                0.7289999999999999
+              ],
+              [
+                0.81,
+                0.0
+              ],
+              [
+                0.8999999999999999,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ]
+            ],
+            "deltas": [
+              1.1102230246251565e-16,
+              0.0,
+              1.1102230246251565e-16,
+              0.0
+            ]
+          }
+        },
+        "optimal_action_values": [
+          0.729,
+          0.81,
+          0.9,
+          1.0
+        ],
+        "greedy_policy": [
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "3": {
+        "checkpoints": {
+          "1": {
+            "q_table": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.405,
+                0.0
+              ],
+              [
+                0.45,
+                0.0
+              ],
+              [
+                0.5,
+                0.0
+              ]
+            ],
+            "deltas": [
+              0.0,
+              0.81,
+              0.9,
+              1.0
+            ]
+          },
+          "10": {
+            "q_table": [
+              [
+                0.0,
+                0.7211689453125001
+              ],
+              [
+                0.8092089843750001,
+                0.0
+              ],
+              [
+                0.89912109375,
+                0.0
+              ],
+              [
+                0.9990234375,
+                0.0
+              ]
+            ],
+            "deltas": [
+              0.012814453124999958,
+              0.0015820312500000044,
+              0.0017578125000000666,
+              0.001953125
+            ]
+          },
+          "50": {
+            "q_table": [
+              [
+                0.0,
+                0.728999999999967
+              ],
+              [
+                0.8099999999999994,
+                0.0
+              ],
+              [
+                0.8999999999999992,
+                0.0
+              ],
+              [
+                0.9999999999999991,
+                0.0
+              ]
+            ],
+            "deltas": [
+              6.350475700855895e-14,
+              1.4432899320127035e-15,
+              1.6653345369377348e-15,
+              1.7763568394002505e-15
+            ]
+          },
+          "300": {
+            "q_table": [
+              [
+                0.0,
+                0.7290000000000001
+              ],
+              [
+                0.81,
+                0.0
+              ],
+              [
+                0.8999999999999999,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ]
+            ],
+            "deltas": [
+              0.0,
+              0.0,
+              1.1102230246251565e-16,
+              0.0
+            ]
+          }
+        },
+        "optimal_action_values": [
+          0.729,
+          0.81,
+          0.9,
+          1.0
+        ],
+        "greedy_policy": [
+          1,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "gamma_sweep": {
+      "0.0": {
+        "q_table": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "q0": 0.0,
+        "expected_gamma_pow_3": 0.0
+      },
+      "0.5": {
+        "q_table": [
+          [
+            0.0,
+            0.125
+          ],
+          [
+            0.25,
+            0.0
+          ],
+          [
+            0.5,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "q0": 0.125,
+        "expected_gamma_pow_3": 0.125
+      },
+      "0.9": {
+        "q_table": [
+          [
+            0.0,
+            0.7289999999999999
+          ],
+          [
+            0.81,
+            0.0
+          ],
+          [
+            0.8999999999999999,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "q0": 0.7289999999999999,
+        "expected_gamma_pow_3": 0.7290000000000001
+      },
+      "1.0": {
+        "q_table": [
+          [
+            0.0,
+            1.0
+          ],
+          [
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "q0": 1.0,
+        "expected_gamma_pow_3": 1.0
+      }
+    }
+  },
+  "terminal_truncation": {
+    "event_times": [
+      0.0,
+      50.0,
+      100.0
+    ],
+    "event_steps": [
+      0,
+      500,
+      1000
+    ],
+    "states": [
+      0,
+      1,
+      0
+    ],
+    "actions": [
+      0,
+      0,
+      0
+    ],
+    "next_states": [
+      1,
+      null,
+      null
+    ],
+    "next_actions": [
+      0,
+      null,
+      null
+    ],
+    "rewards": [
+      1.0,
+      2.0,
+      100.0
+    ],
+    "deltas": [
+      2.8,
+      2.0,
+      99.72
+    ],
+    "td_targets": [
+      2.8,
+      2.0,
+      100.0
+    ],
+    "q_values_before": [
+      0.0,
+      0.0,
+      0.27999999999999997
+    ],
+    "q_values_after": [
+      0.27999999999999997,
+      0.2,
+      10.252
+    ],
+    "q_table": [
+      [
+        10.252,
+        0.0
+      ],
+      [
+        0.2,
+        0.0
+      ]
+    ],
+    "n_step": 3,
+    "gamma": 0.9,
+    "learning_rate": 0.1,
+    "q_initial": 0.0
+  },
+  "list_end_bootstrap": {
+    "event_times": [
+      0.0,
+      50.0
+    ],
+    "event_steps": [
+      0,
+      500
+    ],
+    "states": [
+      0,
+      1
+    ],
+    "actions": [
+      0,
+      1
+    ],
+    "next_states": [
+      1,
+      0
+    ],
+    "next_actions": [
+      1,
+      0
+    ],
+    "rewards": [
+      1.0,
+      2.0
+    ],
+    "deltas": [
+      2.61,
+      2.1349
+    ],
+    "td_targets": [
+      3.61,
+      3.1349
+    ],
+    "q_values_before": [
+      1.0,
+      1.0
+    ],
+    "q_values_after": [
+      1.2610000000000001,
+      1.21349
+    ],
+    "q_table": [
+      [
+        1.2610000000000001,
+        1.0
+      ],
+      [
+        1.0,
+        1.21349
+      ]
+    ],
+    "n_step": 5,
+    "gamma": 0.9,
+    "learning_rate": 0.1,
+    "q_initial": 1.0
+  },
+  "gamma_zero_immediate_reward": {
+    "event_times": [
+      50.0,
+      120.0
+    ],
+    "event_steps": [
+      500,
+      1200
+    ],
+    "states": [
+      0,
+      0
+    ],
+    "actions": [
+      0,
+      0
+    ],
+    "next_states": [
+      null,
+      null
+    ],
+    "next_actions": [
+      null,
+      null
+    ],
+    "rewards": [
+      0.02,
+      0.0
+    ],
+    "deltas": [
+      0.02,
+      -0.01
+    ],
+    "td_targets": [
+      0.02,
+      0.0
+    ],
+    "q_values_before": [
+      0.0,
+      0.01
+    ],
+    "q_values_after": [
+      0.01,
+      0.005
+    ],
+    "q_table": [
+      [
+        0.005,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "n_step": 3,
+    "gamma": 0.0,
+    "learning_rate": 0.5,
+    "q_initial": 0.0
+  },
+  "single_reward_sweep": {
+    "0.0": {
+      "q": {
+        "event_times": [
+          50.0
+        ],
+        "event_steps": [
+          500
+        ],
+        "states": [
+          0
+        ],
+        "actions": [
+          0
+        ],
+        "next_states": [
+          null
+        ],
+        "next_actions": [
+          null
+        ],
+        "rewards": [
+          0.0
+        ],
+        "deltas": [
+          0.0
+        ],
+        "td_targets": [
+          0.0
+        ],
+        "q_values_before": [
+          0.0
+        ],
+        "q_values_after": [
+          0.0
+        ],
+        "q_table": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "n_step": 2,
+        "gamma": 0.9,
+        "learning_rate": 0.1,
+        "q_initial": 0.0
+      },
+      "delta": 0.0,
+      "delta_step": 500,
+      "metrics": {
+        "weight_updates": 0,
+        "spikes": 613,
+        "first_spike_ms": 35.7,
+        "ee_mean_abs_delta": 0.0,
+        "ee_max_abs_delta": 0.0,
+        "ee_signed_sum": 0.0,
+        "fraction_at_w_max": 0.0,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    },
+    "0.005": {
+      "q": {
+        "event_times": [
+          50.0
+        ],
+        "event_steps": [
+          500
+        ],
+        "states": [
+          0
+        ],
+        "actions": [
+          0
+        ],
+        "next_states": [
+          null
+        ],
+        "next_actions": [
+          null
+        ],
+        "rewards": [
+          0.005
+        ],
+        "deltas": [
+          0.005
+        ],
+        "td_targets": [
+          0.005
+        ],
+        "q_values_before": [
+          0.0
+        ],
+        "q_values_after": [
+          0.0005
+        ],
+        "q_table": [
+          [
+            0.0005,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "n_step": 2,
+        "gamma": 0.9,
+        "learning_rate": 0.1,
+        "q_initial": 0.0
+      },
+      "delta": 0.005,
+      "delta_step": 500,
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 616,
+        "first_spike_ms": 35.7,
+        "ee_mean_abs_delta": 0.006011741502263226,
+        "ee_max_abs_delta": 0.014971979936409613,
+        "ee_signed_sum": 0.04372353806190779,
+        "fraction_at_w_max": 0.0,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    },
+    "0.01": {
+      "q": {
+        "event_times": [
+          50.0
+        ],
+        "event_steps": [
+          500
+        ],
+        "states": [
+          0
+        ],
+        "actions": [
+          0
+        ],
+        "next_states": [
+          null
+        ],
+        "next_actions": [
+          null
+        ],
+        "rewards": [
+          0.01
+        ],
+        "deltas": [
+          0.01
+        ],
+        "td_targets": [
+          0.01
+        ],
+        "q_values_before": [
+          0.0
+        ],
+        "q_values_after": [
+          0.001
+        ],
+        "q_table": [
+          [
+            0.001,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "n_step": 2,
+        "gamma": 0.9,
+        "learning_rate": 0.1,
+        "q_initial": 0.0
+      },
+      "delta": 0.01,
+      "delta_step": 500,
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 616,
+        "first_spike_ms": 35.7,
+        "ee_mean_abs_delta": 0.012044076588962477,
+        "ee_max_abs_delta": 0.029578811329452864,
+        "ee_signed_sum": 0.08390108570285121,
+        "fraction_at_w_max": 0.0,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    },
+    "0.02": {
+      "q": {
+        "event_times": [
+          50.0
+        ],
+        "event_steps": [
+          500
+        ],
+        "states": [
+          0
+        ],
+        "actions": [
+          0
+        ],
+        "next_states": [
+          null
+        ],
+        "next_actions": [
+          null
+        ],
+        "rewards": [
+          0.02
+        ],
+        "deltas": [
+          0.02
+        ],
+        "td_targets": [
+          0.02
+        ],
+        "q_values_before": [
+          0.0
+        ],
+        "q_values_after": [
+          0.002
+        ],
+        "q_table": [
+          [
+            0.002,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "n_step": 2,
+        "gamma": 0.9,
+        "learning_rate": 0.1,
+        "q_initial": 0.0
+      },
+      "delta": 0.02,
+      "delta_step": 500,
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 618,
+        "first_spike_ms": 35.7,
+        "ee_mean_abs_delta": 0.024177168310323665,
+        "ee_max_abs_delta": 0.059294739944971864,
+        "ee_signed_sum": 0.21895288272950264,
+        "fraction_at_w_max": 0.0,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    },
+    "0.04": {
+      "q": {
+        "event_times": [
+          50.0
+        ],
+        "event_steps": [
+          500
+        ],
+        "states": [
+          0
+        ],
+        "actions": [
+          0
+        ],
+        "next_states": [
+          null
+        ],
+        "next_actions": [
+          null
+        ],
+        "rewards": [
+          0.04
+        ],
+        "deltas": [
+          0.04
+        ],
+        "td_targets": [
+          0.04
+        ],
+        "q_values_before": [
+          0.0
+        ],
+        "q_values_after": [
+          0.004
+        ],
+        "q_table": [
+          [
+            0.004,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "n_step": 2,
+        "gamma": 0.9,
+        "learning_rate": 0.1,
+        "q_initial": 0.0
+      },
+      "delta": 0.04,
+      "delta_step": 500,
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 621,
+        "first_spike_ms": 35.7,
+        "ee_mean_abs_delta": 0.048569242182470176,
+        "ee_max_abs_delta": 0.1192332190394502,
+        "ee_signed_sum": 0.6997513871848198,
+        "fraction_at_w_max": 0.0,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    }
+  },
+  "multi_event_lr_sweep": {
+    "0.0": {
+      "q": {
+        "event_times": [
+          50.0,
+          120.0
+        ],
+        "event_steps": [
+          500,
+          1200
+        ],
+        "states": [
+          0,
+          0
+        ],
+        "actions": [
+          0,
+          0
+        ],
+        "next_states": [
+          null,
+          null
+        ],
+        "next_actions": [
+          null,
+          null
+        ],
+        "rewards": [
+          0.02,
+          0.0
+        ],
+        "deltas": [
+          0.02,
+          0.0
+        ],
+        "td_targets": [
+          0.02,
+          0.0
+        ],
+        "q_values_before": [
+          0.0,
+          0.0
+        ],
+        "q_values_after": [
+          0.0,
+          0.0
+        ],
+        "q_table": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "n_step": 2,
+        "gamma": 0.9,
+        "learning_rate": 0.0,
+        "q_initial": 0.0
+      },
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 618,
+        "first_spike_ms": 35.7,
+        "ee_mean_abs_delta": 0.024177168310323665,
+        "ee_max_abs_delta": 0.059294739944971864,
+        "ee_signed_sum": 0.21895288272950264,
+        "fraction_at_w_max": 0.0,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    },
+    "0.25": {
+      "q": {
+        "event_times": [
+          50.0,
+          120.0
+        ],
+        "event_steps": [
+          500,
+          1200
+        ],
+        "states": [
+          0,
+          0
+        ],
+        "actions": [
+          0,
+          0
+        ],
+        "next_states": [
+          null,
+          null
+        ],
+        "next_actions": [
+          null,
+          null
+        ],
+        "rewards": [
+          0.02,
+          0.0
+        ],
+        "deltas": [
+          0.02,
+          -0.005
+        ],
+        "td_targets": [
+          0.02,
+          0.0
+        ],
+        "q_values_before": [
+          0.0,
+          0.005
+        ],
+        "q_values_after": [
+          0.005,
+          0.00375
+        ],
+        "q_table": [
+          [
+            0.00375,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "n_step": 2,
+        "gamma": 0.9,
+        "learning_rate": 0.25,
+        "q_initial": 0.0
+      },
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 619,
+        "first_spike_ms": 35.7,
+        "ee_mean_abs_delta": 0.016739680360225818,
+        "ee_max_abs_delta": 0.04077532231481287,
+        "ee_signed_sum": 0.110931465573193,
+        "fraction_at_w_max": 0.0,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    },
+    "0.5": {
+      "q": {
+        "event_times": [
+          50.0,
+          120.0
+        ],
+        "event_steps": [
+          500,
+          1200
+        ],
+        "states": [
+          0,
+          0
+        ],
+        "actions": [
+          0,
+          0
+        ],
+        "next_states": [
+          null,
+          null
+        ],
+        "next_actions": [
+          null,
+          null
+        ],
+        "rewards": [
+          0.02,
+          0.0
+        ],
+        "deltas": [
+          0.02,
+          -0.01
+        ],
+        "td_targets": [
+          0.02,
+          0.0
+        ],
+        "q_values_before": [
+          0.0,
+          0.01
+        ],
+        "q_values_after": [
+          0.01,
+          0.005
+        ],
+        "q_table": [
+          [
+            0.005,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "n_step": 2,
+        "gamma": 0.9,
+        "learning_rate": 0.5,
+        "q_initial": 0.0
+      },
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 618,
+        "first_spike_ms": 35.7,
+        "ee_mean_abs_delta": 0.009364895791138441,
+        "ee_max_abs_delta": 0.022251895328759777,
+        "ee_signed_sum": 0.007035124179931823,
+        "fraction_at_w_max": 0.0,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    },
+    "1.0": {
+      "q": {
+        "event_times": [
+          50.0,
+          120.0
+        ],
+        "event_steps": [
+          500,
+          1200
+        ],
+        "states": [
+          0,
+          0
+        ],
+        "actions": [
+          0,
+          0
+        ],
+        "next_states": [
+          null,
+          null
+        ],
+        "next_actions": [
+          null,
+          null
+        ],
+        "rewards": [
+          0.02,
+          0.0
+        ],
+        "deltas": [
+          0.02,
+          -0.02
+        ],
+        "td_targets": [
+          0.02,
+          0.0
+        ],
+        "q_values_before": [
+          0.0,
+          0.02
+        ],
+        "q_values_after": [
+          0.02,
+          0.0
+        ],
+        "q_table": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "n_step": 2,
+        "gamma": 0.9,
+        "learning_rate": 1.0,
+        "q_initial": 0.0
+      },
+      "metrics": {
+        "weight_updates": 830,
+        "spikes": 612,
+        "first_spike_ms": 35.7,
+        "ee_mean_abs_delta": 0.005698518151088079,
+        "ee_max_abs_delta": 0.015260107331025258,
+        "ee_signed_sum": -0.14667507944566122,
+        "fraction_at_w_max": 0.0,
+        "structural_zeros_preserved": true,
+        "inhibitory_rows_unchanged": true,
+        "weights_in_bounds": true,
+        "all_finite": true
+      }
+    }
+  },
+  "single_event_vs_explicit_times": {
+    "weights_allclose": true,
+    "weight_updates_equal": true,
+    "spike_neurons_equal": true
+  },
+  "negative_delta_mirror": {
+    "positive_delta": 0.002,
+    "negative_delta": -0.002,
+    "sum_allclose_zero": true,
+    "positive_updates": 830,
+    "negative_updates": 830
+  },
+  "zero_delta_gate": {
+    "delta": 0.0,
+    "weight_updates": 0,
+    "weights_equal_initial": true,
+    "plain_st_stdp_weight_updates": 830,
+    "plain_max_abs_delta": 0.06289529670746422
+  },
+  "dense_csr": {
+    "weight_updates_dense": 830,
+    "weight_updates_csr": 830,
+    "weights_allclose": true,
+    "weight_delta_allclose": true,
+    "spike_neurons_equal": true
+  },
+  "wrapper_matches_core": true,
+  "triplet_nsarsa": {
+    "config": {
+      "a3_plus": 0.0062,
+      "a3_minus": 0.00023
+    },
+    "weight_updates_dense": 830,
+    "weight_updates_csr": 830,
+    "weights_allclose": true,
+    "weight_delta_allclose": true,
+    "spikes": 620
+  },
+  "csr_structure": {
+    "is_csr": true,
+    "nnz": 1033,
+    "nnz_preserved": true,
+    "indptr_preserved": true,
+    "indices_preserved": true
+  },
+  "sparse_wrapper_deltas": {
+    "is_csr": true,
+    "weight_updates": 208,
+    "all_finite": true
+  },
+  "continuation": {
+    "single_call_deltas": [
+      0.02,
+      -0.01
+    ],
+    "two_call_deltas": [
+      0.02,
+      -0.01
+    ],
+    "q_table_equal": true
+  },
+  "checks": {
+    "nsarsa_backward_chain_matches_hand_derivation": true,
+    "nsarsa_n1_matches_sarsa_exactly": true,
+    "nsarsa_chain_converges_to_discounted_returns": true,
+    "nsarsa_gamma_sweep_discounts_return": true,
+    "nsarsa_terminal_truncates_window": true,
+    "nsarsa_list_end_bootstraps_with_remaining_discount": true,
+    "nsarsa_gamma_zero_uses_immediate_reward": true,
+    "nsarsa_single_sweep_reward_feedback_changes_spiking": true,
+    "nsarsa_single_sweep_zero_reward_blocks_plasticity": true,
+    "nsarsa_single_sweep_grows_weights_within_bounds": true,
+    "nsarsa_multi_event_lr_zero_uses_raw_rewards": true,
+    "nsarsa_multi_event_lr_quarter_tracks_expected": true,
+    "nsarsa_multi_event_lr_half_tracks_expected": true,
+    "nsarsa_multi_event_lr_one_tracks_rewards": true,
+    "nsarsa_multi_event_reward_feedback_changes_spiking": true,
+    "nsarsa_single_event_matches_explicit_release_times": true,
+    "nsarsa_negative_delta_mirrors_positive": true,
+    "nsarsa_zero_delta_gates_all_plasticity": true,
+    "nsarsa_dense_csr_core_equivalent": true,
+    "nsarsa_wrapper_matches_core": true,
+    "nsarsa_triplet_dense_csr_equivalent": true,
+    "nsarsa_csr_structure_preserved": true,
+    "nsarsa_sparse_wrapper_accepts_deltas": true,
+    "nsarsa_all_metrics_finite": true,
+    "nsarsa_continuation_matches_single_call": true
+  }
+}
